@@ -1,79 +1,105 @@
 # quick_match
 
-`quick_match` 是一个 Go 语言交易撮合系统，当前更贴近连续竞价资产的撮合和账户余额结算场景。项目按 `order`、`match`、`settle` 三类进程拆分：下单入口统一接入，撮合按 symbol 拆进程，结算异步消费成交结果。
+Language: [Simplified Chinese](READEM_CN.md)
 
-## 适用边界
+`quick_match` is a Go trading matching system designed for continuous auction style assets and account-balance
+settlement flows. The project is split into three runtime processes: `order`, `match`, and `settle`. The order process
+provides the unified order entry point, match processes are sharded by symbol, and settle processes asynchronously
+consume match results.
 
-当前实现可以作为连续竞价撮合、撮合引擎学习或内部撮合服务原型使用。它已经覆盖单 symbol 内存订单簿、价格优先/时间优先撮合、限价/市价单、常见 time-in-force、订单资金冻结、成交资金 mutation、手续费计算、Kafka outbox 和幂等结算。
+## Scope
 
-它不应直接描述为完整证券或股票市场系统。代码中尚未实现证券市场通常需要的交易日历、开盘/收盘完整交易阶段、集合竞价正式撮合流程、涨跌停规则来源、证券持仓和可卖数量校验、T+1/T+2 交收、公司行为、监管报送、经纪商/交易所席位和清算会员等业务语义。若用于股票或证券场景，需要在现有撮合核心之外补齐这些市场规则、风控、清算和合规模块。
+The current implementation can be used as a prototype for continuous auction matching, matching engine learning, or
+internal matching services. It covers a single-symbol in-memory order book, price-time priority matching, limit and
+market orders, common time-in-force behavior, order fund freezing, deal fund mutations, fee calculation, Kafka outbox
+delivery, and idempotent settlement.
 
-## 主要功能
+It should not be described as a complete securities or stock market system. The code does not yet implement market
+calendars, complete open and close trading phases, formal auction matching, price limit rule sources, securities
+positions and sellable quantity checks, T+1/T+2 settlement, corporate actions, regulatory reporting, broker or exchange
+seats, or clearing member semantics. Securities or stock use cases should add those market rules, risk controls,
+clearing modules, and compliance modules around the existing matching core.
 
-- **统一下单入口**：`quick_match order` 通过 gRPC 暴露下单、撤单、改单接口。
-- **异步订单流**：订单校验后优先写入 Kafka，再由异步路径持久化到 PostgreSQL。
-- **单 symbol 撮合**：每个 `quick_match match --symbol` 进程只维护一个内存 order book。
-- **价格优先、时间优先**：买盘高价优先、卖盘低价优先；同价位当前按订单 ID 升序保持确定性。
-- **纯内存撮合核心**：`internal/matchcore` 不依赖数据库、网络、日志或墙钟时间。
-- **可靠成交交付**：match result 写入 outbox，并通过 Kafka 发布；发布失败可重试。
-- **异步资金结算**：`quick_match settle --symbol` 消费成交结果，按 deal ID 幂等执行资金 mutation。
-- **整数定点数**：价格、数量、成交金额计算不使用浮点数；成交金额使用大整数边界。
-- **运行时健壮性**：命令入口带 panic recovery、优雅关闭、稳定日志字段和外部依赖失败处理。
-- **容器化部署**：提供 Dockerfile、Compose 和 `deploy.sh`，支持一次部署多个 symbol 的 match/settle。
+## Features
 
-## 架构概览
+- **Unified order entry**: `quick_match order` exposes submit, cancel, and amend APIs through gRPC.
+- **Asynchronous order stream**: validated orders are written to Kafka first, then persisted through an asynchronous
+  path.
+- **Single-symbol matching**: each `quick_match match --symbol` process maintains one in-memory order book.
+- **Price-time priority**: higher buy prices are prioritized, lower sell prices are prioritized, and orders at the same
+  price currently use ascending order ID for deterministic ordering.
+- **Pure in-memory matching core**: `internal/matchcore` does not depend on databases, networking, logging, or
+  wall-clock time.
+- **Reliable match delivery**: match results are written to an outbox and published to Kafka, with retry support for
+  publish failures.
+- **Asynchronous fund settlement**: `quick_match settle --symbol` consumes match results and applies idempotent fund
+  mutations by deal ID.
+- **Integer fixed-point values**: prices, quantities, and deal amount calculations do not use floating point numbers;
+  deal amounts use large integer boundaries.
+- **Runtime robustness**: command entry points include panic recovery, graceful shutdown, stable log fields, and
+  external dependency failure handling.
+- **Containerized deployment**: Dockerfile, Compose, and `deploy.sh` support deploying multiple symbol-specific match
+  and settle processes.
 
-![quick_match 架构图](architecture.png)
+## Architecture
 
-运行约束：
+![quick_match architecture](architecture.png)
 
-- `order` 是所有 symbol 的统一入口，不按 symbol 拆进程。
-- `match` 每个进程只处理一个 symbol；同一个 symbol 不应有多个 active match 进程同时处理订单流。
-- `settle` 每个进程只处理一个 symbol；资金变更通过 `processed_settlements.deal_id` 幂等。
-- PostgreSQL 是订单、成交、资金最终状态的 source of truth。
-- Kafka 消息允许重复，不允许静默丢失；consumer 只能在业务处理成功后提交 offset。
-- Redis 只用于限频、缓存和可重建辅助状态，不作为最终账务依据。
+Runtime constraints:
 
-## 目录说明
+- `order` is the unified entry point for all symbols and is not sharded by symbol.
+- Each `match` process handles exactly one symbol. The same symbol should not have multiple active match processes
+  consuming the order stream at the same time.
+- Each `settle` process handles exactly one symbol. Fund mutations are idempotent through
+  `processed_settlements.deal_id`.
+- PostgreSQL is the source of truth for final order, deal, and fund state.
+- Kafka messages may be duplicated but must not be silently lost. Consumers should commit offsets only after business
+  processing succeeds.
+- Redis is used only for rate limiting, caching, and rebuildable auxiliary state. It is not a source of truth for
+  accounting.
 
-| 路径 | 说明 |
-| --- | --- |
-| `api/` | protobuf 定义和生成的 Go gRPC 绑定代码。修改 API 以 `.proto` 为源头。 |
-| `cmd/` | Cobra 命令和运行时依赖组装。 |
-| `config/` | 基于 Viper 的配置加载。 |
-| `internal/matchcore/` | 纯内存撮合引擎和订单簿逻辑。 |
-| `internal/order/` | 下单校验、标准化和消息提交核心。 |
-| `internal/matchservice/` | Kafka 订单消费、撮合处理、outbox 和发布流程。 |
-| `internal/settle/` | 纯结算计划生成。 |
-| `internal/settlepersist/` | 资金变更和结算幂等持久化。 |
-| `internal/kafkamq/`、`internal/messaging/` | Kafka 适配器和消息契约。 |
-| `model/` | GORM 持久化模型和迁移入口。 |
-| `deploy/` | 本地压测和部署辅助文件。 |
+## Directory Guide
 
-## 环境要求
+| Path                                       | Description                                                                                        |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------|
+| `api/`                                     | Protobuf definitions and generated Go gRPC bindings. API changes should start from `.proto` files. |
+| `cmd/`                                     | Cobra commands and runtime dependency wiring.                                                      |
+| `config/`                                  | Viper-based configuration loading.                                                                 |
+| `internal/matchcore/`                      | Pure in-memory matching engine and order book logic.                                               |
+| `internal/order/`                          | Core order validation, normalization, and submission logic.                                        |
+| `internal/matchservice/`                   | Kafka order consumption, matching processing, outbox, and publish flow.                            |
+| `internal/settle/`                         | Pure settlement plan generation.                                                                   |
+| `internal/settlepersist/`                  | Fund mutation and idempotent settlement persistence.                                               |
+| `internal/kafkamq/`, `internal/messaging/` | Kafka adapter and message contracts.                                                               |
+| `model/`                                   | GORM persistence models and migration entry point.                                                 |
+| `deploy/`                                  | Local load test and deployment helper files.                                                       |
 
-- Go `1.24` 或兼容工具链。
-- Docker 和 Docker Compose，用于本地依赖和容器部署。
-- PostgreSQL、Kafka、Redis。使用 `deploy.sh` 时会由 Compose 启动本地依赖。
+## Requirements
 
-## 配置文件
+- Go `1.24` or a compatible toolchain.
+- Docker and Docker Compose for local dependencies and container deployment.
+- PostgreSQL, Kafka, and Redis. `deploy.sh` starts local dependencies through Compose.
 
-仓库提供两个样例文件：
+## Configuration
 
-- [config/config.example.yaml](config/config.example.yaml)：`quick_match --config` 使用的 CLI 配置样例。当前只读取全局 `log_level`。
-- [.env.example](.env.example)：Docker Compose 和 `deploy.sh` 使用的环境变量样例。
+The repository provides two example files:
 
-本地部署可复制 `.env.example` 为 `.env` 后调整：
+- [config/config.example.yaml](config/config.example.yaml): sample CLI config used by `quick_match --config`. It
+  currently reads only the global `log_level`.
+- [.env.example](.env.example): sample environment variables used by Docker Compose and `deploy.sh`.
+
+For local deployment, copy `.env.example` to `.env` and adjust it as needed:
 
 ```sh
 cp .env.example .env
 ```
 
-服务运行参数，例如 DB、Kafka、Redis、symbol 和端口，目前通过命令行 flags 或 Compose 环境变量传入，不从 `config.yaml` 读取。
+Runtime parameters such as DB, Kafka, Redis, symbol, and ports are currently passed through command flags or Compose
+environment variables. They are not read from `config.yaml`.
 
-## 快速开始
+## Quick Start
 
-查看命令：
+Inspect commands:
 
 ```sh
 go run . --help
@@ -83,7 +109,7 @@ go run . settle --help
 go run . migrate --help
 ```
 
-运行测试：
+Run tests:
 
 ```sh
 go test ./...
@@ -92,7 +118,7 @@ go test ./internal/order -bench=.
 go test ./internal/settle ./internal/settlepersist -bench=.
 ```
 
-已有 symbol 配置的数据库可以直接部署，`deploy.sh` 会从 `symbols` 表读取 symbol 列表：
+For a database that already has symbol configuration, `deploy.sh` reads symbols from the `symbols` table:
 
 ```sh
 ./deploy.sh up
@@ -101,27 +127,30 @@ go test ./internal/settle ./internal/settlepersist -bench=.
 ./deploy.sh down
 ```
 
-`deploy.sh` 会生成 `.deploy/docker-compose.symbols.yaml`，并和 `docker_compose.yaml` 合并运行。默认部署内容：
+`deploy.sh` generates `.deploy/docker-compose.symbols.yaml` and runs it together with `docker_compose.yaml`. The default
+deployment includes:
 
 - `postgres`
 - `redis`
 - `kafka`
 - `migrate`
 - `order`
-- 每个 symbol 一组 `match_<symbol>` 和 `settle_<symbol>`
-- 可选 `symbol_seed`，仅在 `SEED_SYMBOLS=true` 时生成
+- one `match_<symbol>` and one `settle_<symbol>` service for each symbol
+- optional `symbol_seed`, generated only when `SEED_SYMBOLS=true`
 
-默认情况下，`deploy.sh` 会先启动 PostgreSQL/Kafka/Redis，运行 `migrate`，再从数据库 `symbols` 表查询 `status = 'TRADING'` 的 symbol 列表，并据此生成 match/settle 服务。
+By default, `deploy.sh` starts PostgreSQL, Kafka, and Redis, runs `migrate`, queries the `symbols` table for symbols
+with `status = 'TRADING'`, and generates match and settle services from that list.
 
-如果是本地空库 bootstrap，可以显式覆盖 `SYMBOLS` 并开启 seed；seed 只插入缺失 symbol，已有配置不覆盖：
+For bootstrapping an empty local database, explicitly set `SYMBOLS` and enable seeding. The seed inserts missing symbols
+only and does not overwrite existing configuration:
 
 ```sh
 SYMBOLS=ABC-USD,XYZ-USD SEED_SYMBOLS=true ./deploy.sh up
 ```
 
-## 命令手册
+## Command Manual
 
-### 数据库迁移
+### Database Migration
 
 ```sh
 quick_match migrate \
@@ -129,9 +158,9 @@ quick_match migrate \
   --db-dsn "host=postgres user=quick_match password=quick_match dbname=quick_match port=5432 sslmode=disable TimeZone=UTC"
 ```
 
-`migrate` 执行 `model.AutoMigrate`，Compose 中业务服务会等待该命令成功后再启动。
+`migrate` runs `model.AutoMigrate`. In Compose, business services wait for this command to succeed before starting.
 
-### Order 服务
+### Order Service
 
 ```sh
 quick_match order \
@@ -144,25 +173,25 @@ quick_match order \
   --snowflake-node-id 1
 ```
 
-常用参数：
+Common flags:
 
-| 参数 | 说明 |
-| --- | --- |
-| `--grpc-addr` | gRPC 监听地址。为空时只运行 skeleton。 |
-| `--kafka-brokers` | Kafka broker 列表，逗号分隔。 |
-| `--db-driver` | `postgres` 或 `sqlite`。 |
-| `--db-dsn` | 数据库 DSN。 |
-| `--redis-addr` | Redis 地址，启用限频时必填。 |
-| `--rate-limit-tps` | 全局 order TPS 限制；`0` 表示关闭 Redis 限频。 |
-| `--snowflake-node-id` | 订单 ID 节点 ID。 |
+| Flag                  | Description                                                    |
+|-----------------------|----------------------------------------------------------------|
+| `--grpc-addr`         | gRPC listen address. If empty, only the skeleton runtime runs. |
+| `--kafka-brokers`     | Comma-separated Kafka broker list.                             |
+| `--db-driver`         | `postgres` or `sqlite`.                                        |
+| `--db-dsn`            | Database DSN.                                                  |
+| `--redis-addr`        | Redis address, required when rate limiting is enabled.         |
+| `--rate-limit-tps`    | Global order TPS limit. `0` disables Redis rate limiting.      |
+| `--snowflake-node-id` | Order ID node ID.                                              |
 
-gRPC API 定义在 [api/order/v1/order.proto](api/order/v1/order.proto)，当前包含：
+The gRPC API is defined in [api/order/v1/order.proto](api/order/v1/order.proto) and currently includes:
 
 - `SubmitLimitOrder`
 - `CancelOrder`
 - `AmendLimitOrder`
 
-### Match 服务
+### Match Service
 
 ```sh
 quick_match match \
@@ -173,14 +202,14 @@ quick_match match \
   --snowflake-node-id 1000
 ```
 
-注意：
+Notes:
 
-- `--symbol` 必填。
-- 一个进程只维护一个 symbol 的 order book。
-- 多 symbol 部署时启动多个进程或容器。
-- `--snowflake-node-id` 应避免和其他生成成交 ID 的 match 进程冲突。
+- `--symbol` is required.
+- One process maintains one symbol order book.
+- For multi-symbol deployments, start multiple processes or containers.
+- `--snowflake-node-id` should not conflict with other match processes that generate deal IDs.
 
-### Settle 服务
+### Settle Service
 
 ```sh
 quick_match settle \
@@ -190,22 +219,22 @@ quick_match settle \
   --db-dsn "host=postgres user=quick_match password=quick_match dbname=quick_match port=5432 sslmode=disable TimeZone=UTC"
 ```
 
-注意：
+Notes:
 
-- `--symbol` 必填。
-- 每个 settle 进程只应用当前 symbol 的成交结果。
-- 重复消费依赖 DB 幂等记录防止重复扣款或入账。
+- `--symbol` is required.
+- Each settle process applies match results for the current symbol only.
+- Duplicate consumption relies on DB idempotency records to prevent repeated debits or credits.
 
-## Docker 和 Compose
+## Docker and Compose
 
-构建镜像：
+Build an image:
 
 ```sh
 VERSION="$(date -u +%Y%m%d%H%M%S)"
 docker build -t "quick_match:${VERSION}" .
 ```
 
-指定版本部署：
+Deploy a specific version:
 
 ```sh
 ./deploy.sh --version "${VERSION}" up
@@ -213,7 +242,7 @@ docker build -t "quick_match:${VERSION}" .
 VERSION=20260716184630 ./deploy.sh up
 ```
 
-渲染部署配置：
+Render deployment configuration:
 
 ```sh
 ./deploy.sh render
@@ -221,66 +250,68 @@ VERSION=20260716184630 ./deploy.sh up
 SYMBOLS=ABC-USD,XYZ-USD,DEF-USD ./deploy.sh config
 ```
 
-`render` 和 `config` 默认也会查询数据库。没有可用数据库时，可以像上面一样临时设置 `SYMBOLS` 做离线渲染。
+`render` and `config` also query the database by default. If no database is available, temporarily set `SYMBOLS` as
+shown above for offline rendering.
 
-常用环境变量：
+Common environment variables:
 
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `SYMBOLS` | 空 | 可选 symbol 覆盖；为空时从数据库 `symbols` 表查询。 |
-| `SYMBOL_STATUS_FILTER` | `TRADING` | 从数据库查询 symbol 时使用的状态过滤，逗号分隔；`all` 表示不过滤。 |
-| `IMAGE_NAME` | `quick_match` | 未显式设置 `QUICK_MATCH_IMAGE` 时使用的镜像名。 |
-| `VERSION` | `local` | 未显式设置 `QUICK_MATCH_IMAGE` 时使用的镜像 tag；CI 默认使用 UTC 时间戳。 |
-| `QUICK_MATCH_IMAGE` | 空 | 精确指定业务服务镜像；设置后优先于 `IMAGE_NAME:VERSION`。 |
-| `BUILD_IMAGE` | `true` | `up`/`restart` 时是否构建业务镜像；部署已有镜像 tag 时可设为 `false` 或使用 `--no-build`。 |
-| `KAFKA_BROKERS` | `kafka:9092` | 容器内 Kafka broker 地址。 |
-| `DB_DRIVER` | `postgres` | 数据库驱动。 |
-| `DB_DSN` | 本地 Compose Postgres DSN | 数据库连接串。 |
-| `LOG_LEVEL` | `info` | 日志级别。 |
-| `MATCH_NODE_ID_START` | `1000` | 多 symbol match 节点 ID 起始值。 |
-| `SEED_SYMBOLS` | `false` | 是否为显式 `SYMBOLS` 覆盖生成并执行 symbol seed SQL。 |
-| `SYMBOL_PRICE_SCALE` | `2` | seed symbol 价格精度。 |
-| `SYMBOL_QTY_SCALE` | `8` | seed symbol 数量精度。 |
-| `SYMBOL_TICK_SIZE` | `1` | seed symbol tick size。 |
-| `SYMBOL_LOT_SIZE` | `1` | seed symbol lot size。 |
+| Variable               | Default                    | Description                                                                                                                         |
+|------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `SYMBOLS`              | empty                      | Optional symbol override. If empty, symbols are queried from the `symbols` table.                                                   |
+| `SYMBOL_STATUS_FILTER` | `TRADING`                  | Comma-separated status filter used when querying symbols. `all` disables filtering.                                                 |
+| `IMAGE_NAME`           | `quick_match`              | Image name used when `QUICK_MATCH_IMAGE` is not set.                                                                                |
+| `VERSION`              | `local`                    | Image tag used when `QUICK_MATCH_IMAGE` is not set. CI defaults to a UTC timestamp.                                                 |
+| `QUICK_MATCH_IMAGE`    | empty                      | Exact business service image. Takes precedence over `IMAGE_NAME:VERSION`.                                                           |
+| `BUILD_IMAGE`          | `true`                     | Whether `up` or `restart` should build the business image. Set to `false` or use `--no-build` when deploying an existing image tag. |
+| `KAFKA_BROKERS`        | `kafka:9092`               | Kafka broker address inside containers.                                                                                             |
+| `DB_DRIVER`            | `postgres`                 | Database driver.                                                                                                                    |
+| `DB_DSN`               | local Compose Postgres DSN | Database connection string.                                                                                                         |
+| `LOG_LEVEL`            | `info`                     | Log level.                                                                                                                          |
+| `MATCH_NODE_ID_START`  | `1000`                     | Starting node ID for multi-symbol match processes.                                                                                  |
+| `SEED_SYMBOLS`         | `false`                    | Whether explicit `SYMBOLS` overrides should generate and run symbol seed SQL.                                                       |
+| `SYMBOL_PRICE_SCALE`   | `2`                        | Seed symbol price scale.                                                                                                            |
+| `SYMBOL_QTY_SCALE`     | `8`                        | Seed symbol quantity scale.                                                                                                         |
+| `SYMBOL_TICK_SIZE`     | `1`                        | Seed symbol tick size.                                                                                                              |
+| `SYMBOL_LOT_SIZE`      | `1`                        | Seed symbol lot size.                                                                                                               |
 
-## 订单行为
+## Order Behavior
 
-支持的 time-in-force：
+Supported time-in-force values:
 
-- `GTC`：默认策略。未完全成交的限价单剩余数量进入 order book。
-- `IOC`：立即成交可成交部分，剩余数量过期。
-- `FOK`：必须全量成交，否则整单过期且不修改 order book。
-- `GTD`：需要 `expires_at_millis`，过期订单直接过期。
+- `GTC`: default policy. Unfilled remaining quantity from a limit order enters the order book.
+- `IOC`: immediately matches the fillable quantity and expires the remainder.
+- `FOK`: must be fully filled, otherwise the whole order expires without modifying the order book.
+- `GTD`: requires `expires_at_millis`; expired orders expire immediately.
 
-其他规则：
+Other rules:
 
-- `post_only=true` 只能用于限价单；如果会立即成交，订单直接过期。
-- symbol 规则控制价格精度、数量精度、tick size、lot size、数量上下限和 notional 上下限。
-- 金额、价格和数量使用整数定点数，不使用浮点数。
-- 自成交防护支持 cancel taker、cancel maker、cancel both。
+- `post_only=true` is allowed only for limit orders. If it would match immediately, the order expires.
+- Symbol rules control price scale, quantity scale, tick size, lot size, quantity bounds, and notional bounds.
+- Amounts, prices, and quantities use integer fixed-point values and do not use floating point numbers.
+- Self-trade prevention supports cancel taker, cancel maker, and cancel both.
 
-## 可靠性原则
+## Reliability Principles
 
-- match result 必须先进入可靠发布或重试路径，再认为撮合输出已交付。
-- Kafka producer 使用 all replicas ack 和重试策略。
-- Kafka consumer 禁用自动提交，业务成功后再提交 offset。
-- 无法处理的毒消息写入 dead letter。
-- order 以 `order_id` 幂等，match result 和 settlement 以 `deal_id` 幂等。
-- PostgreSQL 失败时不能确认最终业务状态。
-- Redis 失败只能影响缓存或限频，不能影响最终订单、成交、资金正确性。
+- A match result must enter a reliable publish or retry path before matching output is considered delivered.
+- Kafka producers use all-replica acknowledgements and retry policies.
+- Kafka consumers disable automatic commits and commit offsets only after business processing succeeds.
+- Poison messages that cannot be processed are written to dead letter storage.
+- Orders are idempotent by `order_id`; match results and settlements are idempotent by `deal_id`.
+- PostgreSQL failures must not acknowledge final business state.
+- Redis failures may affect only caching or rate limiting, not final order, deal, or fund correctness.
 
-## 性能基线
+## Performance Baseline
 
-核心 benchmark 当前满足第一阶段目标：
+The current core benchmarks meet the first-stage targets:
 
-| 模块 | 目标 | 当前核心 benchmark 结论 |
-| --- | ---: | --- |
-| match core | `100000 TPS+` | 纯内存主要实时路径高于目标。 |
-| order core | `50000 TPS+` | 纯内存下单核心路径高于目标。 |
-| settle persist | `2000 TPS+` | SQLite 内存事务资金 mutation 高于目标。 |
+| Module         |        Target | Current core benchmark result                                    |
+|----------------|--------------:|------------------------------------------------------------------|
+| match core     | `100000 TPS+` | Main pure in-memory real-time paths exceed the target.           |
+| order core     |  `50000 TPS+` | Pure in-memory order submission core path exceeds the target.    |
+| settle persist |   `2000 TPS+` | SQLite in-memory transactional fund mutation exceeds the target. |
 
-这些结果不代表真实 Kafka、PostgreSQL、Redis 和 gRPC 端到端吞吐。复测时可运行：
+These results do not represent real end-to-end throughput across Kafka, PostgreSQL, Redis, and gRPC. To re-run
+benchmarks:
 
 ```sh
 go test ./internal/matchcore -bench=. -benchmem
@@ -288,18 +319,20 @@ go test ./internal/order -bench=. -benchmem
 go test ./internal/settle ./internal/settlepersist -bench=. -benchmem
 ```
 
-## 文档导航
+## Documentation
 
-- [deploy/loadtest/README.md](deploy/loadtest/README.md)：本地端到端压测环境。
+- [deploy/loadtest/README.md](deploy/loadtest/README.md): local end-to-end load test environment.
 
-## 许可证
+## License
 
-本项目使用 [Apache License 2.0](LICENSE) 开源许可证。
+This project is open sourced under the [Apache License 2.0](LICENSE).
 
-## 开发约定
+## Development Guidelines
 
-- `internal/matchcore` 保持纯净、确定性，不引入 I/O、日志、持久化或墙钟时间。
-- 修改价格优先、时间优先行为时，需要同步更新同价插入、恢复排序、crossing orders 的测试和 benchmark。
-- Kafka、PostgreSQL、Redis 都按可能失败处理，服务层改动必须保留幂等、重试和 outbox 语义。
-- API 变更以 `.proto` 为源头，不手写生成的 `*.pb.go`。
-- 不新增全局可变状态，除非它属于运行时组装并有清晰生命周期。
+- Keep `internal/matchcore` pure and deterministic. Do not introduce I/O, logging, persistence, or wall-clock time.
+- When changing price-time priority behavior, update same-price insertion, recovery ordering, crossing orders tests, and
+  benchmarks.
+- Treat Kafka, PostgreSQL, and Redis as dependencies that can fail. Service-layer changes must preserve idempotency,
+  retries, and outbox semantics.
+- API changes should start from `.proto` files. Do not manually edit generated `*.pb.go` files.
+- Do not add global mutable state unless it is part of runtime wiring and has a clear lifecycle.
