@@ -58,8 +58,6 @@ PostgreSQL
 - Kafka 消息允许重复，不允许静默丢失；consumer 只能在业务处理成功后提交 offset。
 - Redis 只用于限频、缓存和可重建辅助状态，不作为最终账务依据。
 
-更多设计细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
-
 ## 目录说明
 
 | 路径 | 说明 |
@@ -74,7 +72,6 @@ PostgreSQL
 | `internal/settlepersist/` | 资金变更和结算幂等持久化。 |
 | `internal/kafkamq/`、`internal/messaging/` | Kafka 适配器和消息契约。 |
 | `model/` | GORM 持久化模型和迁移入口。 |
-| `docs/` | 运维、安全、容量、发布和历史设计文档。 |
 | `deploy/` | 本地压测和部署辅助文件。 |
 
 ## 环境要求
@@ -307,14 +304,16 @@ SYMBOLS=BTC-USDT,ETH-USDT,DOGE-USDT ./deploy.sh config
 | order core | `50000 TPS+` | 纯内存下单核心路径高于目标。 |
 | settle persist | `2000 TPS+` | SQLite 内存事务资金 mutation 高于目标。 |
 
-这些结果不代表真实 Kafka、PostgreSQL、Redis 和 gRPC 端到端吞吐。详细基线和复测命令见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)。
+这些结果不代表真实 Kafka、PostgreSQL、Redis 和 gRPC 端到端吞吐。复测时可运行：
+
+```sh
+go test ./internal/matchcore -bench=. -benchmem
+go test ./internal/order -bench=. -benchmem
+go test ./internal/settle ./internal/settlepersist -bench=. -benchmem
+```
 
 ## 文档导航
 
-- [docs/README.md](docs/README.md)：完整文档索引。
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：架构、部署约束、可靠性和订单规则。
-- [docs/PERFORMANCE.md](docs/PERFORMANCE.md)：性能基线和压测说明。
-- [docs/PRE_RELEASE_CHECKLIST.md](docs/PRE_RELEASE_CHECKLIST.md)：发布前检查清单。
 - [deploy/loadtest/README.md](deploy/loadtest/README.md)：本地端到端压测环境。
 
 ## 许可证

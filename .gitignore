@@ -8,6 +8,8 @@ tmp/
 coverage.out
 *.log
 *.test
+
+# Local AI/context documents.
 docs/*
 CLAUDE.md
 AGENTS.md
