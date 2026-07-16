@@ -1,0 +1,12 @@
+symbols:
+  - BTC-USDT
+users: 1000
+duration_seconds: 300
+order_mix:
+  submit: 90
+  cancel: 5
+  amend: 5
+metrics:
+  collect_runtime: true
+  collect_kafka_lag: true
+  collect_db_latency: true

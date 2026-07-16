@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package quick_match.snowflake.v1;
+
+option go_package = "github.com/summer/quick_match/api/snowflake/v1;snowflakev1";
+
+service SnowflakeService {
+  rpc NextID(NextIDRequest) returns (NextIDResponse);
+}
+
+message NextIDRequest {}
+
+message NextIDResponse {
+  int64 id = 1;
+}

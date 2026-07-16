@@ -1,0 +1,13 @@
+.deploy/
+.env
+.env.*
+!.env.example
+bin/
+dist/
+tmp/
+coverage.out
+*.log
+*.test
+docs/*
+CLAUDE.md
+AGENTS.md

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Docker image version. Defaults to the current UTC timestamp.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: quick_match
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -count=1 ./...
+
+      - name: Build binary
+        run: go build -trimpath -o /tmp/quick_match .
+
+      - name: Set image version
+        env:
+          REQUESTED_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          version="${REQUESTED_VERSION:-}"
+          if [[ -z "${version}" ]]; then
+            version="$(date -u +%Y%m%d%H%M%S)"
+          fi
+          if [[ ! "${version}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            printf 'invalid version %q: expected a Docker tag using letters, numbers, underscore, dot or dash\n' "${version}" >&2
+            exit 1
+          fi
+          printf 'VERSION=%s\n' "${version}" >> "${GITHUB_ENV}"
+          printf 'Using image version %s\n' "${version}"
+
+      - name: Build Docker image
+        run: docker build -t "${IMAGE_NAME}:${VERSION}" -t "${IMAGE_NAME}:ci" .
+
+      - name: Validate docker compose
+        run: SYMBOLS=BTC-USDT,ETH-USDT ./deploy.sh --version "${VERSION}" config >/tmp/quick_match.compose.yaml

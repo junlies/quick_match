@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package quick_match.order.v1;
+
+option go_package = "github.com/summer/quick_match/api/order/v1;orderv1";
+
+service OrderService {
+  rpc SubmitLimitOrder(SubmitLimitOrderRequest) returns (SubmitLimitOrderResponse);
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+  rpc AmendLimitOrder(AmendLimitOrderRequest) returns (AmendLimitOrderResponse);
+}
+
+enum Side {
+  SIDE_UNSPECIFIED = 0;
+  SIDE_BUY = 1;
+  SIDE_SELL = 2;
+}
+
+enum TimeInForce {
+  TIME_IN_FORCE_UNSPECIFIED = 0;
+  TIME_IN_FORCE_GTC = 1;
+  TIME_IN_FORCE_IOC = 2;
+  TIME_IN_FORCE_FOK = 3;
+  TIME_IN_FORCE_GTD = 4;
+}
+
+enum SelfTradePrevention {
+  SELF_TRADE_PREVENTION_UNSPECIFIED = 0;
+  SELF_TRADE_PREVENTION_CANCEL_TAKER = 1;
+  SELF_TRADE_PREVENTION_CANCEL_MAKER = 2;
+  SELF_TRADE_PREVENTION_CANCEL_BOTH = 3;
+}
+
+message SubmitLimitOrderRequest {
+  int64 order_id = 1;
+  string symbol = 2;
+  Side side = 3;
+  string price = 4;
+  string quantity = 5;
+  int64 user_id = 6;
+  TimeInForce time_in_force = 7;
+  int64 expires_at_millis = 8;
+  bool post_only = 9;
+  SelfTradePrevention self_trade_prevention = 10;
+  int64 account_group_id = 11;
+}
+
+message SubmitLimitOrderResponse {
+  int64 order_id = 1;
+  string symbol = 2;
+  Side side = 3;
+  int64 price_int = 4;
+  int64 quantity_int = 5;
+  int64 remaining_qty = 6;
+  TimeInForce time_in_force = 7;
+  int64 expires_at_millis = 8;
+  bool post_only = 9;
+  SelfTradePrevention self_trade_prevention = 10;
+  int64 account_group_id = 11;
+}
+
+message CancelOrderRequest {
+  int64 order_id = 1;
+  string symbol = 2;
+  int64 user_id = 3;
+  int64 account_group_id = 4;
+}
+
+message CancelOrderResponse {
+  int64 order_id = 1;
+  string symbol = 2;
+  int64 account_group_id = 3;
+  string status = 4;
+}
+
+message AmendLimitOrderRequest {
+  int64 order_id = 1;
+  string symbol = 2;
+  string price = 3;
+  string quantity = 4;
+  int64 user_id = 5;
+  int64 account_group_id = 6;
+}
+
+message AmendLimitOrderResponse {
+  int64 order_id = 1;
+  string symbol = 2;
+  int64 price_int = 3;
+  int64 quantity_int = 4;
+  int64 account_group_id = 5;
+  string status = 6;
+}

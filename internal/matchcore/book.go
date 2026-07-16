@@ -12,9 +12,14 @@ func newPriceLevel(price int64) *priceLevel {
 }
 
 func (level *priceLevel) insert(order *Order) {
+	if len(level.orders) == 0 || !lessPriority(order, level.orders[len(level.orders)-1]) {
+		level.orders = append(level.orders, order)
+		return
+	}
+
 	insertAt := len(level.orders)
 	for i, existing := range level.orders {
-		if order.ID < existing.ID {
+		if lessPriority(order, existing) {
 			insertAt = i
 			break
 		}
@@ -23,6 +28,14 @@ func (level *priceLevel) insert(order *Order) {
 	level.orders = append(level.orders, nil)
 	copy(level.orders[insertAt+1:], level.orders[insertAt:])
 	level.orders[insertAt] = order
+}
+
+func lessPriority(a *Order, b *Order) bool {
+	if a.Priority != b.Priority {
+		return a.Priority < b.Priority
+	}
+
+	return a.ID < b.ID
 }
 
 func (level *priceLevel) first() *Order {
@@ -40,6 +53,22 @@ func (level *priceLevel) removeFirst() {
 
 	level.orders[0] = nil
 	level.orders = level.orders[1:]
+}
+
+func (level *priceLevel) removeByID(orderID int64) (*Order, bool) {
+	for i, order := range level.orders {
+		if order.ID != orderID {
+			continue
+		}
+
+		removed := order
+		copy(level.orders[i:], level.orders[i+1:])
+		level.orders[len(level.orders)-1] = nil
+		level.orders = level.orders[:len(level.orders)-1]
+		return removed, true
+	}
+
+	return nil, false
 }
 
 func (level *priceLevel) empty() bool {

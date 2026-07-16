@@ -1,0 +1,7 @@
+# quick_match CLI config example.
+#
+# Current config file loading only supports global options used by the root
+# command. Service runtime settings such as db, kafka, redis, symbol and ports
+# are passed through command flags or the Compose .env file.
+
+log_level: info

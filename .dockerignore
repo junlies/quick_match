@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.deploy
+.env
+.env.*
+!.env.example
+bin
+coverage.out
+dist
+tmp
+*.log
+*.test
+Dockerfile
+docker_compose.yaml
