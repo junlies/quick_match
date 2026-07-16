@@ -33,7 +33,7 @@ func TestWorkerConsumesOrderSubmitted(t *testing.T) {
 	}
 	consumer := &fakeConsumer{message: messaging.Message{
 		Topic: messaging.TopicOrders,
-		Key:   messaging.OrderMessageKey("BTC-USDT"),
+		Key:   messaging.OrderMessageKey("ABC-USD"),
 		Value: payload,
 	}}
 	worker := NewWorker(consumer, NewStore(db))

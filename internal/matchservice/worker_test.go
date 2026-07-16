@@ -124,7 +124,7 @@ func TestWorkerSavesSnapshotAtSequenceInterval(t *testing.T) {
 	if len(saver.states) != 1 {
 		t.Fatalf("snapshots = %d, want 1", len(saver.states))
 	}
-	if saver.states[0].Symbol != "BTC-USDT" || saver.states[0].Sequence == 0 || len(saver.states[0].Asks) != 1 {
+	if saver.states[0].Symbol != "ABC-USD" || saver.states[0].Sequence == 0 || len(saver.states[0].Asks) != 1 {
 		t.Fatalf("snapshot = %+v", saver.states[0])
 	}
 }
@@ -147,7 +147,7 @@ func TestWorkerSavesCheckpointAfterOutbox(t *testing.T) {
 		t.Fatalf("checkpoints = %+v, want 1", checkpoints.records)
 	}
 	record := checkpoints.records[0]
-	if record.Symbol != "BTC-USDT" || record.Topic != messaging.TopicOrders || record.Partition != 2 || record.Offset != 99 || record.Sequence == 0 {
+	if record.Symbol != "ABC-USD" || record.Topic != messaging.TopicOrders || record.Partition != 2 || record.Offset != 99 || record.Sequence == 0 {
 		t.Fatalf("checkpoint = %+v", record)
 	}
 }
@@ -226,7 +226,7 @@ func TestWorkerConsumesCancelRequests(t *testing.T) {
 		t.Fatalf("maker Run() error = %v", err)
 	}
 
-	cancel := messaging.OrderCancelRequested{EventID: "cancel:1001", EventType: messaging.EventOrderCancelRequested, OrderID: 1001, UserID: 42, Symbol: "BTC-USDT"}
+	cancel := messaging.OrderCancelRequested{EventID: "cancel:1001", EventType: messaging.EventOrderCancelRequested, OrderID: 1001, UserID: 42, Symbol: "ABC-USD"}
 	if err := NewWorker(&fakeConsumer{message: commandMessage(cancel)}, processor, outbox, producer).Run(context.Background()); err != nil {
 		t.Fatalf("cancel Run() error = %v", err)
 	}
@@ -243,7 +243,7 @@ func TestWorkerConsumesAmendRequests(t *testing.T) {
 		t.Fatalf("maker Run() error = %v", err)
 	}
 
-	amend := messaging.OrderAmendRequested{EventID: "amend:1001", EventType: messaging.EventOrderAmendRequested, OrderID: 1001, UserID: 42, Symbol: "BTC-USDT", Price: 101, Quantity: 2}
+	amend := messaging.OrderAmendRequested{EventID: "amend:1001", EventType: messaging.EventOrderAmendRequested, OrderID: 1001, UserID: 42, Symbol: "ABC-USD", Price: 101, Quantity: 2}
 	if err := NewWorker(&fakeConsumer{message: commandMessage(amend)}, processor, outbox, producer).Run(context.Background()); err != nil {
 		t.Fatalf("amend Run() error = %v", err)
 	}
@@ -298,7 +298,7 @@ func TestWorkerReturnsOutboxError(t *testing.T) {
 func TestWorkerSkipsOtherSymbols(t *testing.T) {
 	processor := newTestProcessor(t)
 	other := validOrderEvent()
-	other.Symbol = "ETH-USDT"
+	other.Symbol = "XYZ-USD"
 	outbox := &fakeOutbox{}
 	producer := &fakeProducer{}
 	worker := NewWorker(&fakeConsumer{message: orderMessage(other)}, processor, outbox, producer)

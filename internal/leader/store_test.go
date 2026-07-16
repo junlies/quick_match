@@ -16,7 +16,7 @@ func TestStoreAcquireRenewAndStealExpiredLease(t *testing.T) {
 	db := openTestDB(t)
 	store := NewStore(db, WithClock(func() time.Time { return now }))
 
-	assignment, err := store.Acquire(context.Background(), "BTC-USDT", "match-a", time.Minute)
+	assignment, err := store.Acquire(context.Background(), "ABC-USD", "match-a", time.Minute)
 	if err != nil {
 		t.Fatalf("Acquire() error = %v", err)
 	}
@@ -24,11 +24,11 @@ func TestStoreAcquireRenewAndStealExpiredLease(t *testing.T) {
 		t.Fatalf("assignment = %+v", assignment)
 	}
 
-	if _, err := store.Acquire(context.Background(), "BTC-USDT", "match-b", time.Minute); !errors.Is(err, ErrLeaseHeld) {
+	if _, err := store.Acquire(context.Background(), "ABC-USD", "match-b", time.Minute); !errors.Is(err, ErrLeaseHeld) {
 		t.Fatalf("Acquire held lease error = %v, want ErrLeaseHeld", err)
 	}
 
-	renewed, err := store.Renew(context.Background(), "BTC-USDT", "match-a", 2*time.Minute)
+	renewed, err := store.Renew(context.Background(), "ABC-USD", "match-a", 2*time.Minute)
 	if err != nil {
 		t.Fatalf("Renew() error = %v", err)
 	}
@@ -37,7 +37,7 @@ func TestStoreAcquireRenewAndStealExpiredLease(t *testing.T) {
 	}
 
 	now = now.Add(3 * time.Minute)
-	stolen, err := store.Acquire(context.Background(), "BTC-USDT", "match-b", time.Minute)
+	stolen, err := store.Acquire(context.Background(), "ABC-USD", "match-b", time.Minute)
 	if err != nil {
 		t.Fatalf("Acquire expired lease error = %v", err)
 	}
@@ -49,10 +49,10 @@ func TestStoreAcquireRenewAndStealExpiredLease(t *testing.T) {
 func TestStoreRenewRejectsLostLease(t *testing.T) {
 	now := time.Unix(100, 0)
 	store := NewStore(openTestDB(t), WithClock(func() time.Time { return now }))
-	if _, err := store.Acquire(context.Background(), "BTC-USDT", "match-a", time.Minute); err != nil {
+	if _, err := store.Acquire(context.Background(), "ABC-USD", "match-a", time.Minute); err != nil {
 		t.Fatalf("Acquire() error = %v", err)
 	}
-	if _, err := store.Renew(context.Background(), "BTC-USDT", "match-b", time.Minute); !errors.Is(err, ErrLeaseLost) {
+	if _, err := store.Renew(context.Background(), "ABC-USD", "match-b", time.Minute); !errors.Is(err, ErrLeaseLost) {
 		t.Fatalf("Renew() error = %v, want ErrLeaseLost", err)
 	}
 }

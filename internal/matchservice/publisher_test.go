@@ -30,8 +30,8 @@ func (p *fakeProducer) Publish(_ context.Context, topic string, key string, valu
 func TestPublishMatchResults(t *testing.T) {
 	producer := &fakeProducer{}
 	results := []messaging.MatchResult{
-		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "BTC-USDT"},
-		{EventID: "deal:2", EventType: messaging.EventMatchResult, DealID: 2, Symbol: "BTC-USDT"},
+		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "ABC-USD"},
+		{EventID: "deal:2", EventType: messaging.EventMatchResult, DealID: 2, Symbol: "ABC-USD"},
 	}
 
 	err := PublishMatchResults(context.Background(), producer, results)
@@ -54,7 +54,7 @@ func TestPublishMatchResults(t *testing.T) {
 func TestPublishMatchResultsWrapsProducerError(t *testing.T) {
 	producerErr := errors.New("kafka unavailable")
 	err := PublishMatchResults(context.Background(), &fakeProducer{err: producerErr}, []messaging.MatchResult{
-		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "BTC-USDT"},
+		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "ABC-USD"},
 	})
 	if !errors.Is(err, producerErr) {
 		t.Fatalf("PublishMatchResults() error = %v, want producer error", err)
@@ -66,7 +66,7 @@ func TestPublishMatchResultsWrapsProducerError(t *testing.T) {
 
 func TestPublishMatchResultsRejectsNilProducerWithResults(t *testing.T) {
 	err := PublishMatchResults(context.Background(), nil, []messaging.MatchResult{
-		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "BTC-USDT"},
+		{EventID: "deal:1", EventType: messaging.EventMatchResult, DealID: 1, Symbol: "ABC-USD"},
 	})
 	if !errors.Is(err, ErrProducer) {
 		t.Fatalf("PublishMatchResults() error = %v, want ErrProducer", err)
@@ -76,7 +76,7 @@ func TestPublishMatchResultsRejectsNilProducerWithResults(t *testing.T) {
 func TestPublishOrderStateEvents(t *testing.T) {
 	producer := &fakeProducer{}
 	events := []messaging.OrderStateEvent{
-		{EventID: "order_state:1", EventType: messaging.EventOrderStateChanged, Symbol: "BTC-USDT", OrderID: 1001},
+		{EventID: "order_state:1", EventType: messaging.EventOrderStateChanged, Symbol: "ABC-USD", OrderID: 1001},
 	}
 
 	err := PublishOrderStateEvents(context.Background(), producer, events)
@@ -88,7 +88,7 @@ func TestPublishOrderStateEvents(t *testing.T) {
 	}
 	message := producer.messages[0]
 	if message.topic != messaging.TopicOrderEvents ||
-		message.key != messaging.OrderStateEventMessageKey("BTC-USDT", 1001) ||
+		message.key != messaging.OrderStateEventMessageKey("ABC-USD", 1001) ||
 		message.value != events[0] {
 		t.Fatalf("message = %+v, want event %+v", message, events[0])
 	}

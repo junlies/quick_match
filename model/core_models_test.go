@@ -386,7 +386,7 @@ func TestScopeOpenOrders(t *testing.T) {
 		t.Fatalf("gorm.Open() error = %v", err)
 	}
 
-	tx := db.Scopes(ScopeOpenOrders("BTC-USDT")).Find(&[]Order{})
+	tx := db.Scopes(ScopeOpenOrders("ABC-USD")).Find(&[]Order{})
 	sql := tx.Statement.SQL.String()
 	vars := tx.Statement.Vars
 
@@ -396,7 +396,7 @@ func TestScopeOpenOrders(t *testing.T) {
 	if !strings.Contains(sql, "status IN") {
 		t.Fatalf("SQL = %q, want status IN predicate", sql)
 	}
-	if len(vars) != 3 || vars[0] != "BTC-USDT" || vars[1] != string(OrderStatusNew) || vars[2] != string(OrderStatusPartialFilled) {
+	if len(vars) != 3 || vars[0] != "ABC-USD" || vars[1] != string(OrderStatusNew) || vars[2] != string(OrderStatusPartialFilled) {
 		t.Fatalf("vars = %#v, want symbol and open statuses", vars)
 	}
 }

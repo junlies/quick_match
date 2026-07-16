@@ -24,9 +24,9 @@ func (p ownerProvider) UserIDForOrder(_ context.Context, orderID int64) (int64, 
 
 func TestStoreAppliesSettlementPlan(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 10, "USDT", "1000", "200")
-	seedBalance(t, db, 10, "BTC", "0", "0")
-	seedBalance(t, db, 20, "USDT", "0", "0")
+	seedBalance(t, db, 10, "USD", "1000", "200")
+	seedBalance(t, db, 10, "ABC", "0", "0")
+	seedBalance(t, db, 20, "USD", "0", "0")
 
 	store := NewStore(db, ownerProvider{1002: 10, 1001: 20}, WithClock(func() time.Time {
 		return time.UnixMilli(1234)
@@ -36,28 +36,28 @@ func TestStoreAppliesSettlementPlan(t *testing.T) {
 		t.Fatalf("ApplyPlan() error = %v", err)
 	}
 
-	assertBalance(t, db, 10, "USDT", "1000", "0")
-	assertBalance(t, db, 10, "BTC", "2", "0")
-	assertBalance(t, db, 20, "USDT", "200", "0")
+	assertBalance(t, db, 10, "USD", "1000", "0")
+	assertBalance(t, db, 10, "ABC", "2", "0")
+	assertBalance(t, db, 20, "USD", "200", "0")
 	assertLedgerCount(t, db, 4)
-	assertSettlementLedger(t, db, "settlement:9001:order:1002:USDT:RELEASE_FROZEN", model.LedgerTypeRelease, "1000", "1200", "200", "0")
-	assertSettlementLedger(t, db, "settlement:9001:order:1002:USDT:DEBIT_AVAILABLE", model.LedgerTypeDebit, "1200", "1000", "0", "0")
-	assertSettlementLedger(t, db, "settlement:9001:order:1002:BTC:CREDIT_AVAILABLE", model.LedgerTypeCredit, "0", "2", "0", "0")
+	assertSettlementLedger(t, db, "settlement:9001:order:1002:USD:RELEASE_FROZEN", model.LedgerTypeRelease, "1000", "1200", "200", "0")
+	assertSettlementLedger(t, db, "settlement:9001:order:1002:USD:DEBIT_AVAILABLE", model.LedgerTypeDebit, "1200", "1000", "0", "0")
+	assertSettlementLedger(t, db, "settlement:9001:order:1002:ABC:CREDIT_AVAILABLE", model.LedgerTypeCredit, "0", "2", "0", "0")
 
 	var processed model.ProcessedSettlement
 	if err := db.First(&processed, "deal_id = ?", 9001).Error; err != nil {
 		t.Fatalf("processed First() error = %v", err)
 	}
-	if processed.Symbol != "BTC-USDT" || !processed.CreatedAt.Equal(time.UnixMilli(1234)) {
+	if processed.Symbol != "ABC-USD" || !processed.CreatedAt.Equal(time.UnixMilli(1234)) {
 		t.Fatalf("processed = %+v", processed)
 	}
 }
 
 func TestStoreApplyPlanIsIdempotent(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 10, "USDT", "1000", "200")
-	seedBalance(t, db, 10, "BTC", "0", "0")
-	seedBalance(t, db, 20, "USDT", "0", "0")
+	seedBalance(t, db, 10, "USD", "1000", "200")
+	seedBalance(t, db, 10, "ABC", "0", "0")
+	seedBalance(t, db, 20, "USD", "0", "0")
 
 	store := NewStore(db, ownerProvider{1002: 10, 1001: 20})
 	if err := store.ApplyPlan(context.Background(), validPlan()); err != nil {
@@ -67,22 +67,22 @@ func TestStoreApplyPlanIsIdempotent(t *testing.T) {
 		t.Fatalf("duplicate ApplyPlan() error = %v", err)
 	}
 
-	assertBalance(t, db, 10, "USDT", "1000", "0")
-	assertBalance(t, db, 10, "BTC", "2", "0")
-	assertBalance(t, db, 20, "USDT", "200", "0")
+	assertBalance(t, db, 10, "USD", "1000", "0")
+	assertBalance(t, db, 10, "ABC", "2", "0")
+	assertBalance(t, db, 20, "USD", "200", "0")
 	assertLedgerCount(t, db, 4)
 }
 
 func TestStorePersistsFeeRecords(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 10, "USDT", "1000", "200")
-	seedBalance(t, db, 10, "BTC", "0", "0")
-	seedBalance(t, db, 20, "USDT", "0", "0")
+	seedBalance(t, db, 10, "USD", "1000", "200")
+	seedBalance(t, db, 10, "ABC", "0", "0")
+	seedBalance(t, db, 20, "USD", "0", "0")
 
 	plan := validPlan()
 	plan.Fees = []settle.FeeLine{
-		{DealID: 9001, OrderID: 1002, Symbol: "BTC-USDT", Role: settle.LiquidityRoleTaker, UserTier: "VIP1", Asset: "USDT", Amount: "1", RebateAmount: "0"},
-		{DealID: 9001, OrderID: 1001, Symbol: "BTC-USDT", Role: settle.LiquidityRoleMaker, UserTier: "VIP2", Asset: "USDT", Amount: "0", RebateAmount: "1"},
+		{DealID: 9001, OrderID: 1002, Symbol: "ABC-USD", Role: settle.LiquidityRoleTaker, UserTier: "VIP1", Asset: "USD", Amount: "1", RebateAmount: "0"},
+		{DealID: 9001, OrderID: 1001, Symbol: "ABC-USD", Role: settle.LiquidityRoleMaker, UserTier: "VIP2", Asset: "USD", Amount: "0", RebateAmount: "1"},
 	}
 	store := NewStore(db, ownerProvider{1002: 10, 1001: 20}, WithClock(func() time.Time {
 		return time.UnixMilli(1234)
@@ -112,32 +112,32 @@ func TestStorePersistsFeeRecords(t *testing.T) {
 func TestStoreAppliesLargeIntegerAmounts(t *testing.T) {
 	db := openTestDB(t)
 	large := "85070591730234615847396907784232501249"
-	seedBalance(t, db, 20, "USDT", "0", "0")
+	seedBalance(t, db, 20, "USD", "0", "0")
 
 	store := NewStore(db, ownerProvider{1001: 20})
 	err := store.ApplyPlan(context.Background(), settle.Plan{
 		DealID: 9002,
-		Symbol: "BTC-USDT",
+		Symbol: "ABC-USD",
 		Mutations: []settle.BalanceMutation{
-			{OrderID: 1001, Asset: "USDT", Type: settle.MutationCreditAvailable, Amount: large},
+			{OrderID: 1001, Asset: "USD", Type: settle.MutationCreditAvailable, Amount: large},
 		},
 	})
 	if err != nil {
 		t.Fatalf("ApplyPlan() error = %v", err)
 	}
-	assertBalance(t, db, 20, "USDT", large, "0")
+	assertBalance(t, db, 20, "USD", large, "0")
 }
 
 func TestStoreRejectsInsufficientBalance(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 10, "USDT", "0", "100")
+	seedBalance(t, db, 10, "USD", "0", "100")
 
 	store := NewStore(db, ownerProvider{1002: 10})
 	err := store.ApplyPlan(context.Background(), settle.Plan{
 		DealID: 9003,
-		Symbol: "BTC-USDT",
+		Symbol: "ABC-USD",
 		Mutations: []settle.BalanceMutation{
-			{OrderID: 1002, Asset: "USDT", Type: settle.MutationReleaseFrozen, Amount: "200"},
+			{OrderID: 1002, Asset: "USD", Type: settle.MutationReleaseFrozen, Amount: "200"},
 		},
 	})
 	if !errors.Is(err, ErrInsufficientBalance) {
@@ -223,13 +223,13 @@ func assertSettlementLedger(t *testing.T, db *gorm.DB, businessKey string, typ m
 func validPlan() settle.Plan {
 	return settle.Plan{
 		DealID:      9001,
-		Symbol:      "BTC-USDT",
+		Symbol:      "ABC-USD",
 		QuoteAmount: "200",
 		Mutations: []settle.BalanceMutation{
-			{OrderID: 1002, Asset: "USDT", Type: settle.MutationReleaseFrozen, Amount: "200"},
-			{OrderID: 1002, Asset: "USDT", Type: settle.MutationDebitAvailable, Amount: "200"},
-			{OrderID: 1002, Asset: "BTC", Type: settle.MutationCreditAvailable, Amount: "2"},
-			{OrderID: 1001, Asset: "USDT", Type: settle.MutationCreditAvailable, Amount: "200"},
+			{OrderID: 1002, Asset: "USD", Type: settle.MutationReleaseFrozen, Amount: "200"},
+			{OrderID: 1002, Asset: "USD", Type: settle.MutationDebitAvailable, Amount: "200"},
+			{OrderID: 1002, Asset: "ABC", Type: settle.MutationCreditAvailable, Amount: "2"},
+			{OrderID: 1001, Asset: "USD", Type: settle.MutationCreditAvailable, Amount: "200"},
 		},
 	}
 }

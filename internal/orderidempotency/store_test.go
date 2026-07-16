@@ -19,7 +19,7 @@ func TestStoreSavesAndLooksUpSubmit(t *testing.T) {
 		t.Fatalf("AutoMigrate() error = %v", err)
 	}
 	store := NewStore(db)
-	normalized := order.NormalizedOrder{ID: 1001, UserID: 42, ClientRequestID: "req-1", Symbol: "BTC-USDT"}
+	normalized := order.NormalizedOrder{ID: 1001, UserID: 42, ClientRequestID: "req-1", Symbol: "ABC-USD"}
 	if err := store.SaveSubmit(context.Background(), 42, "req-1", normalized); err != nil {
 		t.Fatalf("SaveSubmit() error = %v", err)
 	}

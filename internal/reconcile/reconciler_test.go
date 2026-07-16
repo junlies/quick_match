@@ -13,11 +13,11 @@ import (
 
 func TestReconcileUserAssetDetectsBalanceLedgerMismatch(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "90", "10")
+	seedBalance(t, db, 42, "USD", "90", "10")
 	db.Create(&model.Ledger{
 		BusinessKey:     "k1",
 		UserID:          42,
-		Asset:           "USDT",
+		Asset:           "USD",
 		Type:            string(model.LedgerTypeFreeze),
 		Amount:          "10",
 		AvailableBefore: "100",
@@ -29,7 +29,7 @@ func TestReconcileUserAssetDetectsBalanceLedgerMismatch(t *testing.T) {
 		CreatedAt:       time.Unix(1, 0),
 	})
 
-	report, err := New(db).ReconcileUserAsset(context.Background(), 42, "USDT")
+	report, err := New(db).ReconcileUserAsset(context.Background(), 42, "USD")
 	if err != nil {
 		t.Fatalf("ReconcileUserAsset() error = %v", err)
 	}
@@ -43,10 +43,10 @@ func TestReconcileUserAssetDetectsBalanceLedgerMismatch(t *testing.T) {
 
 func TestReconcileSymbolSettlementsDetectsMissingSettlementAndOrphanSettlement(t *testing.T) {
 	db := openTestDB(t)
-	db.Create(&model.Deal{ID: 9001, Symbol: "BTC-USDT", TakerOrderID: 1002, MakerOrderID: 1001, TakerRole: "TAKER", MakerRole: "MAKER", Price: 100, Quantity: 2, QuoteAmount: "200", CreatedAt: time.Unix(1, 0)})
-	db.Create(&model.ProcessedSettlement{DealID: 9002, Symbol: "BTC-USDT", CreatedAt: time.Unix(1, 0)})
+	db.Create(&model.Deal{ID: 9001, Symbol: "ABC-USD", TakerOrderID: 1002, MakerOrderID: 1001, TakerRole: "TAKER", MakerRole: "MAKER", Price: 100, Quantity: 2, QuoteAmount: "200", CreatedAt: time.Unix(1, 0)})
+	db.Create(&model.ProcessedSettlement{DealID: 9002, Symbol: "ABC-USD", CreatedAt: time.Unix(1, 0)})
 
-	report, err := New(db).ReconcileSymbolSettlements(context.Background(), "BTC-USDT")
+	report, err := New(db).ReconcileSymbolSettlements(context.Background(), "ABC-USD")
 	if err != nil {
 		t.Fatalf("ReconcileSymbolSettlements() error = %v", err)
 	}
@@ -61,11 +61,11 @@ func TestReconcileSymbolSettlementsDetectsMissingSettlementAndOrphanSettlement(t
 func TestReconcileFrozenOpenOrdersDetectsFreezeMismatch(t *testing.T) {
 	db := openTestDB(t)
 	seedSymbol(t, db)
-	seedBalance(t, db, 42, "USDT", "0", "199")
+	seedBalance(t, db, 42, "USD", "0", "199")
 	db.Create(&model.Order{
 		ID:           1001,
 		UserID:       42,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		Side:         "BUY",
 		TimeInForce:  "GTC",
 		Price:        100,
@@ -79,8 +79,8 @@ func TestReconcileFrozenOpenOrdersDetectsFreezeMismatch(t *testing.T) {
 		IdempotencyKey: "order:1001:freeze",
 		UserID:         42,
 		OrderID:        1001,
-		Symbol:         "BTC-USDT",
-		Asset:          "USDT",
+		Symbol:         "ABC-USD",
+		Asset:          "USD",
 		Amount:         "100",
 		Reason:         "ORDER_FREEZE",
 		Status:         string(model.FundFreezeStatusFrozen),
@@ -88,7 +88,7 @@ func TestReconcileFrozenOpenOrdersDetectsFreezeMismatch(t *testing.T) {
 		UpdatedAt:      time.Unix(1, 0),
 	})
 
-	report, err := New(db).ReconcileFrozenOpenOrders(context.Background(), "BTC-USDT")
+	report, err := New(db).ReconcileFrozenOpenOrders(context.Background(), "ABC-USD")
 	if err != nil {
 		t.Fatalf("ReconcileFrozenOpenOrders() error = %v", err)
 	}
@@ -103,11 +103,11 @@ func TestReconcileFrozenOpenOrdersDetectsFreezeMismatch(t *testing.T) {
 func TestReconcileFrozenOpenOrdersPassesWhenConsistent(t *testing.T) {
 	db := openTestDB(t)
 	seedSymbol(t, db)
-	seedBalance(t, db, 42, "BTC", "0", "2")
+	seedBalance(t, db, 42, "ABC", "0", "2")
 	db.Create(&model.Order{
 		ID:           1001,
 		UserID:       42,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		Side:         "SELL",
 		TimeInForce:  "GTC",
 		Price:        100,
@@ -121,8 +121,8 @@ func TestReconcileFrozenOpenOrdersPassesWhenConsistent(t *testing.T) {
 		IdempotencyKey: "order:1001:freeze",
 		UserID:         42,
 		OrderID:        1001,
-		Symbol:         "BTC-USDT",
-		Asset:          "BTC",
+		Symbol:         "ABC-USD",
+		Asset:          "ABC",
 		Amount:         "2",
 		Reason:         "ORDER_FREEZE",
 		Status:         string(model.FundFreezeStatusFrozen),
@@ -130,7 +130,7 @@ func TestReconcileFrozenOpenOrdersPassesWhenConsistent(t *testing.T) {
 		UpdatedAt:      time.Unix(1, 0),
 	})
 
-	report, err := New(db).ReconcileFrozenOpenOrders(context.Background(), "BTC-USDT")
+	report, err := New(db).ReconcileFrozenOpenOrders(context.Background(), "ABC-USD")
 	if err != nil {
 		t.Fatalf("ReconcileFrozenOpenOrders() error = %v", err)
 	}
@@ -160,7 +160,7 @@ func seedBalance(t *testing.T, db *gorm.DB, userID int64, asset string, availabl
 
 func seedSymbol(t *testing.T, db *gorm.DB) {
 	t.Helper()
-	if err := db.Create(&model.Symbol{Code: "BTC-USDT", BaseAsset: "BTC", QuoteAsset: "USDT", PriceScale: 2, QtyScale: 8, TickSize: 1, LotSize: 1, Status: "TRADING", CreatedAt: time.Unix(1, 0), UpdatedAt: time.Unix(1, 0)}).Error; err != nil {
+	if err := db.Create(&model.Symbol{Code: "ABC-USD", BaseAsset: "ABC", QuoteAsset: "USD", PriceScale: 2, QtyScale: 8, TickSize: 1, LotSize: 1, Status: "TRADING", CreatedAt: time.Unix(1, 0), UpdatedAt: time.Unix(1, 0)}).Error; err != nil {
 		t.Fatalf("symbol Create() error = %v", err)
 	}
 }

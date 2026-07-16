@@ -56,7 +56,7 @@ Examples:
   ./deploy.sh --version 20260716184630 up
   ./deploy.sh --version 20260716184630 --no-build up
   VERSION=20260716184630 ./deploy.sh up
-  SYMBOLS=BTC-USDT,ETH-USDT SEED_SYMBOLS=true ./deploy.sh up
+  SYMBOLS=ABC-USD,XYZ-USD SEED_SYMBOLS=true ./deploy.sh up
   ./deploy.sh down
 EOF
 }

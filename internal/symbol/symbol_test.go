@@ -9,9 +9,9 @@ import (
 
 func testSymbol() Symbol {
 	return Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   5,

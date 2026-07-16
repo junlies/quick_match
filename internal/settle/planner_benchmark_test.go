@@ -9,9 +9,9 @@ import (
 
 func BenchmarkPlanSettlement(b *testing.B) {
 	rule := symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   1,
@@ -22,7 +22,7 @@ func BenchmarkPlanSettlement(b *testing.B) {
 		EventID:      "deal:1",
 		EventType:    messaging.EventMatchResult,
 		DealID:       1,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		TakerOrderID: 1002,
 		MakerOrderID: 1001,
 		Price:        6312345,

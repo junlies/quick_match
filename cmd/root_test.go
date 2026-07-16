@@ -48,13 +48,13 @@ func TestSettleCommandRequiresSymbol(t *testing.T) {
 }
 
 func TestMatchCommandRunsWithSymbol(t *testing.T) {
-	if err := executeForTest("match", "--symbol", "BTC-USDT"); err != nil {
+	if err := executeForTest("match", "--symbol", "ABC-USD"); err != nil {
 		t.Fatalf("match command error = %v", err)
 	}
 }
 
 func TestSettleCommandRunsWithSymbol(t *testing.T) {
-	if err := executeForTest("settle", "--symbol", "BTC-USDT"); err != nil {
+	if err := executeForTest("settle", "--symbol", "ABC-USD"); err != nil {
 		t.Fatalf("settle command error = %v", err)
 	}
 }

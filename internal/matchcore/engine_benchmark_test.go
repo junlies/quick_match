@@ -4,9 +4,9 @@ import "testing"
 
 func benchmarkSpec() SymbolSpec {
 	return SymbolSpec{
-		Symbol:     "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Symbol:     "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 100,
 		QtyScale:   100000000,
 		TickSize:   1,
@@ -26,7 +26,7 @@ func BenchmarkProcessRealtimeAscendingSamePriceInserts(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, err := engine.Process(Order{
 			ID:       int64(i + 1),
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideBuy,
 			Price:    100,
 			Quantity: 1,
@@ -52,7 +52,7 @@ func BenchmarkProcessRecoveryOutOfOrderSamePriceInserts(b *testing.B) {
 		for id := window; id > 0; id-- {
 			_, err := engine.Process(Order{
 				ID:       int64(id),
-				Symbol:   "BTC-USDT",
+				Symbol:   "ABC-USD",
 				Side:     SideBuy,
 				Price:    100,
 				Quantity: 1,
@@ -76,7 +76,7 @@ func BenchmarkProcessCrossingOrders(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, err := engine.Process(Order{
 			ID:       int64(i*2 + 1),
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideSell,
 			Price:    100,
 			Quantity: 1,
@@ -87,7 +87,7 @@ func BenchmarkProcessCrossingOrders(b *testing.B) {
 
 		_, err = engine.Process(Order{
 			ID:       int64(i*2 + 2),
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideBuy,
 			Price:    100,
 			Quantity: 1,
@@ -112,7 +112,7 @@ func BenchmarkProcessMixedInsertAndMatch(b *testing.B) {
 		if i%2 == 0 {
 			order = Order{
 				ID:       int64(i + 1),
-				Symbol:   "BTC-USDT",
+				Symbol:   "ABC-USD",
 				Side:     SideSell,
 				Price:    100,
 				Quantity: 1,
@@ -120,7 +120,7 @@ func BenchmarkProcessMixedInsertAndMatch(b *testing.B) {
 		} else {
 			order = Order{
 				ID:       int64(i + 1),
-				Symbol:   "BTC-USDT",
+				Symbol:   "ABC-USD",
 				Side:     SideBuy,
 				Price:    100,
 				Quantity: 1,
@@ -147,7 +147,7 @@ func BenchmarkProcessMultiPriceDeepBookInserts(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, err := engine.Process(Order{
 			ID:       int64(i + 1),
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideBuy,
 			Price:    int64(1000 - i%levels),
 			Quantity: 1,
@@ -173,7 +173,7 @@ func BenchmarkProcessDeepBookCrossingOrders(b *testing.B) {
 	for i := 0; i < initialDepth; i++ {
 		if _, err := engine.Process(Order{
 			ID:       nextID,
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideSell,
 			Price:    int64(1000 + i%levels),
 			Quantity: 1,
@@ -189,7 +189,7 @@ func BenchmarkProcessDeepBookCrossingOrders(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, err := engine.Process(Order{
 			ID:       nextID,
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideSell,
 			Price:    int64(1000 + i%levels),
 			Quantity: 1,
@@ -201,7 +201,7 @@ func BenchmarkProcessDeepBookCrossingOrders(b *testing.B) {
 
 		result, err := engine.Process(Order{
 			ID:       nextID,
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideBuy,
 			Price:    2000,
 			Quantity: 1,
@@ -238,7 +238,7 @@ func BenchmarkProcessBatchMixedWorkload(b *testing.B) {
 
 			if _, err := engine.Process(Order{
 				ID:       nextID,
-				Symbol:   "BTC-USDT",
+				Symbol:   "ABC-USD",
 				Side:     side,
 				Price:    price,
 				Quantity: 1,
@@ -266,7 +266,7 @@ func BenchmarkProcessSingleTakerManyDeals(b *testing.B) {
 		for j := 0; j < dealCount; j++ {
 			if _, err := engine.Process(Order{
 				ID:       baseID + int64(j),
-				Symbol:   "BTC-USDT",
+				Symbol:   "ABC-USD",
 				Side:     SideSell,
 				Price:    100,
 				Quantity: 1,
@@ -277,7 +277,7 @@ func BenchmarkProcessSingleTakerManyDeals(b *testing.B) {
 
 		result, err := engine.Process(Order{
 			ID:       baseID + dealCount,
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     SideBuy,
 			Price:    100,
 			Quantity: dealCount,

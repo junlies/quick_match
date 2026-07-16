@@ -6,8 +6,8 @@ import (
 )
 
 func TestFieldsRedactsSensitiveKeys(t *testing.T) {
-	got := Fields(map[string]string{"authorization": "Bearer token", "symbol": "BTC-USDT", "api_key": "secret"})
-	if got["authorization"] != Mask || got["api_key"] != Mask || got["symbol"] != "BTC-USDT" {
+	got := Fields(map[string]string{"authorization": "Bearer token", "symbol": "ABC-USD", "api_key": "secret"})
+	if got["authorization"] != Mask || got["api_key"] != Mask || got["symbol"] != "ABC-USD" {
 		t.Fatalf("redacted = %+v", got)
 	}
 }

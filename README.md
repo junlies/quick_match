@@ -1,10 +1,10 @@
 # quick_match
 
-`quick_match` 是一个 Go 语言交易撮合系统，当前更贴近现货类资产的连续竞价撮合和账户余额结算场景。项目按 `order`、`match`、`settle` 三类进程拆分：下单入口统一接入，撮合按 symbol 拆进程，结算异步消费成交结果。
+`quick_match` 是一个 Go 语言交易撮合系统，当前更贴近连续竞价资产的撮合和账户余额结算场景。项目按 `order`、`match`、`settle` 三类进程拆分：下单入口统一接入，撮合按 symbol 拆进程，结算异步消费成交结果。
 
 ## 适用边界
 
-当前实现可以作为现货交易撮合、撮合引擎学习或内部撮合服务原型使用。它已经覆盖单 symbol 内存订单簿、价格优先/时间优先撮合、限价/市价单、常见 time-in-force、订单资金冻结、成交资金 mutation、手续费计算、Kafka outbox 和幂等结算。
+当前实现可以作为连续竞价撮合、撮合引擎学习或内部撮合服务原型使用。它已经覆盖单 symbol 内存订单簿、价格优先/时间优先撮合、限价/市价单、常见 time-in-force、订单资金冻结、成交资金 mutation、手续费计算、Kafka outbox 和幂等结算。
 
 它不应直接描述为完整证券或股票市场系统。代码中尚未实现证券市场通常需要的交易日历、开盘/收盘完整交易阶段、集合竞价正式撮合流程、涨跌停规则来源、证券持仓和可卖数量校验、T+1/T+2 交收、公司行为、监管报送、经纪商/交易所席位和清算会员等业务语义。若用于股票或证券场景，需要在现有撮合核心之外补齐这些市场规则、风控、清算和合规模块。
 
@@ -116,7 +116,7 @@ go test ./internal/settle ./internal/settlepersist -bench=.
 如果是本地空库 bootstrap，可以显式覆盖 `SYMBOLS` 并开启 seed；seed 只插入缺失 symbol，已有配置不覆盖：
 
 ```sh
-SYMBOLS=BTC-USDT,ETH-USDT SEED_SYMBOLS=true ./deploy.sh up
+SYMBOLS=ABC-USD,XYZ-USD SEED_SYMBOLS=true ./deploy.sh up
 ```
 
 ## 命令手册
@@ -166,7 +166,7 @@ gRPC API 定义在 [api/order/v1/order.proto](api/order/v1/order.proto)，当前
 
 ```sh
 quick_match match \
-  --symbol BTC-USDT \
+  --symbol ABC-USD \
   --kafka-brokers kafka:9092 \
   --db-driver postgres \
   --db-dsn "host=postgres user=quick_match password=quick_match dbname=quick_match port=5432 sslmode=disable TimeZone=UTC" \
@@ -184,7 +184,7 @@ quick_match match \
 
 ```sh
 quick_match settle \
-  --symbol BTC-USDT \
+  --symbol ABC-USD \
   --kafka-brokers kafka:9092 \
   --db-driver postgres \
   --db-dsn "host=postgres user=quick_match password=quick_match dbname=quick_match port=5432 sslmode=disable TimeZone=UTC"
@@ -218,7 +218,7 @@ VERSION=20260716184630 ./deploy.sh up
 ```sh
 ./deploy.sh render
 ./deploy.sh config
-SYMBOLS=BTC-USDT,ETH-USDT,DOGE-USDT ./deploy.sh config
+SYMBOLS=ABC-USD,XYZ-USD,DEF-USD ./deploy.sh config
 ```
 
 `render` 和 `config` 默认也会查询数据库。没有可用数据库时，可以像上面一样临时设置 `SYMBOLS` 做离线渲染。

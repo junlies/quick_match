@@ -25,7 +25,7 @@ func (g *fakeIDGenerator) NextID() (int64, error) {
 func TestProcessorRejectsOtherSymbols(t *testing.T) {
 	processor := newTestProcessor(t)
 	event := validOrderEvent()
-	event.Symbol = "ETH-USDT"
+	event.Symbol = "XYZ-USD"
 
 	_, err := processor.ProcessOrder(context.Background(), event)
 	if !errors.Is(err, ErrSymbolMismatch) {
@@ -68,7 +68,7 @@ func TestProcessorProcessesSingleSymbolOrderBook(t *testing.T) {
 		result.EventType != messaging.EventMatchResult ||
 		result.Sequence == 0 ||
 		result.DealID != 9001 ||
-		result.Symbol != "BTC-USDT" ||
+		result.Symbol != "ABC-USD" ||
 		result.TakerOrderID != 1002 ||
 		result.MakerOrderID != 1001 ||
 		result.TakerLiquidityRole != "TAKER" ||
@@ -152,7 +152,7 @@ func TestProcessorCancelsRestingOrder(t *testing.T) {
 		EventType: messaging.EventOrderCancelRequested,
 		OrderID:   1001,
 		UserID:    42,
-		Symbol:    "BTC-USDT",
+		Symbol:    "ABC-USD",
 	})
 	if err != nil {
 		t.Fatalf("ProcessCancel() error = %v", err)
@@ -166,7 +166,7 @@ func TestProcessorCancelsRestingOrder(t *testing.T) {
 		EventType: messaging.EventOrderCancelRequested,
 		OrderID:   1001,
 		UserID:    42,
-		Symbol:    "BTC-USDT",
+		Symbol:    "ABC-USD",
 	})
 	if err != nil {
 		t.Fatalf("duplicate ProcessCancel() error = %v", err)
@@ -188,7 +188,7 @@ func TestProcessorAmendsRestingOrder(t *testing.T) {
 		EventType: messaging.EventOrderAmendRequested,
 		OrderID:   1001,
 		UserID:    42,
-		Symbol:    "BTC-USDT",
+		Symbol:    "ABC-USD",
 		Price:     101,
 		Quantity:  2,
 	})
@@ -204,7 +204,7 @@ func TestProcessorAmendsRestingOrder(t *testing.T) {
 		EventType: messaging.EventOrderAmendRequested,
 		OrderID:   1001,
 		UserID:    42,
-		Symbol:    "BTC-USDT",
+		Symbol:    "ABC-USD",
 		Price:     101,
 		Quantity:  2,
 	})
@@ -260,7 +260,7 @@ func newTestProcessor(t *testing.T) *Processor {
 	t.Helper()
 
 	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		TickSize: 1,
 		LotSize:  1,
 	})
@@ -268,7 +268,7 @@ func newTestProcessor(t *testing.T) *Processor {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
 
-	processor, err := NewProcessor("BTC-USDT", engine, &fakeIDGenerator{next: 9000})
+	processor, err := NewProcessor("ABC-USD", engine, &fakeIDGenerator{next: 9000})
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -280,7 +280,7 @@ func validOrderEvent() messaging.OrderSubmitted {
 		EventID:   "order:1001",
 		EventType: messaging.EventOrderSubmitted,
 		OrderID:   1001,
-		Symbol:    "BTC-USDT",
+		Symbol:    "ABC-USD",
 		Side:      "SELL",
 		Price:     100,
 		Quantity:  2,

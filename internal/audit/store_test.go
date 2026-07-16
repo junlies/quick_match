@@ -20,7 +20,7 @@ func TestStoreRecordsAuditLog(t *testing.T) {
 	}
 	store := NewStore(db, WithClock(func() time.Time { return time.UnixMilli(1234) }))
 
-	if err := store.Record(context.Background(), Event{TraceID: "trace-1", ActorID: "user:42", Action: "submit_order", Symbol: "BTC-USDT", OrderID: 1001, UserID: 42, RequestSummary: "side=BUY", Result: "REJECTED", Reason: "risk"}); err != nil {
+	if err := store.Record(context.Background(), Event{TraceID: "trace-1", ActorID: "user:42", Action: "submit_order", Symbol: "ABC-USD", OrderID: 1001, UserID: 42, RequestSummary: "side=BUY", Result: "REJECTED", Reason: "risk"}); err != nil {
 		t.Fatalf("Record() error = %v", err)
 	}
 	var saved model.AuditLog

@@ -61,9 +61,9 @@ func TestSymbolModelDoesNotUseSoftDelete(t *testing.T) {
 
 func TestSymbolToRule(t *testing.T) {
 	model := Symbol{
-		Code:           "BTC-USDT",
-		BaseAsset:      "BTC",
-		QuoteAsset:     "USDT",
+		Code:           "ABC-USD",
+		BaseAsset:      "ABC",
+		QuoteAsset:     "USD",
 		PriceScale:     2,
 		QtyScale:       8,
 		TickSize:       5,
@@ -102,9 +102,9 @@ func TestSymbolToRule(t *testing.T) {
 
 func TestSymbolToRuleRejectsInvalidModel(t *testing.T) {
 	_, err := Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   0,
@@ -118,9 +118,9 @@ func TestSymbolToRuleRejectsInvalidModel(t *testing.T) {
 
 func TestNewSymbolFromRule(t *testing.T) {
 	rule := symbolrules.Symbol{
-		Code:           "ETH-USDT",
-		BaseAsset:      "ETH",
-		QuoteAsset:     "USDT",
+		Code:           "XYZ-USD",
+		BaseAsset:      "XYZ",
+		QuoteAsset:     "USD",
 		PriceScale:     2,
 		QtyScale:       8,
 		TickSize:       1,
@@ -160,8 +160,8 @@ func TestNewSymbolFromRule(t *testing.T) {
 func TestNewSymbolFromRuleRejectsInvalidRule(t *testing.T) {
 	_, err := NewSymbolFromRule(symbolrules.Symbol{
 		Code:       "",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   1,

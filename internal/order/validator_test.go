@@ -42,9 +42,9 @@ func (p *fakeSymbolProvider) GetSymbol(_ context.Context, code string) (symbolru
 
 func testSymbol() symbolrules.Symbol {
 	return symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   5,
@@ -61,7 +61,7 @@ func validRequest() SubmitRequest {
 	return SubmitRequest{
 		UserID:   42,
 		OrderID:  1001,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     SideBuy,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -77,13 +77,13 @@ func TestNormalizeLimitOrder(t *testing.T) {
 		t.Fatalf("NormalizeLimitOrder() error = %v", err)
 	}
 
-	if len(provider.calls) != 1 || provider.calls[0] != "BTC-USDT" {
-		t.Fatalf("provider calls = %v, want [BTC-USDT]", provider.calls)
+	if len(provider.calls) != 1 || provider.calls[0] != "ABC-USD" {
+		t.Fatalf("provider calls = %v, want [ABC-USD]", provider.calls)
 	}
 	if order.ID != 1001 ||
 		order.UserID != 42 ||
 		order.AccountGroupID != 0 ||
-		order.Symbol != "BTC-USDT" ||
+		order.Symbol != "ABC-USD" ||
 		order.Side != SideBuy ||
 		order.TimeInForce != TimeInForceGTC ||
 		order.PostOnly ||

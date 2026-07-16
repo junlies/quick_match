@@ -16,18 +16,18 @@ func TestStoreSavesAndLoadsLatestSnapshot(t *testing.T) {
 	db := openTestDB(t)
 	store := NewStore(db, WithClock(func() time.Time { return time.UnixMilli(1234) }))
 	state := matchcore.SnapshotState{
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Sequence: 7,
 		Asks: []matchcore.SnapshotLevel{{
 			Price:  100,
-			Orders: []matchcore.SnapshotOrder{{ID: 1001, Symbol: "BTC-USDT", Side: matchcore.SideSell, Price: 100, Quantity: 2, RemainingQty: 2}},
+			Orders: []matchcore.SnapshotOrder{{ID: 1001, Symbol: "ABC-USD", Side: matchcore.SideSell, Price: 100, Quantity: 2, RemainingQty: 2}},
 		}},
 	}
 
 	if err := store.Save(context.Background(), state); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
-	loaded, err := store.LoadLatest(context.Background(), "BTC-USDT")
+	loaded, err := store.LoadLatest(context.Background(), "ABC-USD")
 	if err != nil {
 		t.Fatalf("LoadLatest() error = %v", err)
 	}
@@ -36,7 +36,7 @@ func TestStoreSavesAndLoadsLatestSnapshot(t *testing.T) {
 	}
 
 	var saved model.OrderBookSnapshot
-	if err := db.First(&saved, "symbol = ?", "BTC-USDT").Error; err != nil {
+	if err := db.First(&saved, "symbol = ?", "ABC-USD").Error; err != nil {
 		t.Fatalf("snapshot First() error = %v", err)
 	}
 	if saved.Checksum == "" || !saved.CreatedAt.Equal(time.UnixMilli(1234)) {
@@ -47,14 +47,14 @@ func TestStoreSavesAndLoadsLatestSnapshot(t *testing.T) {
 func TestStoreRejectsChecksumMismatch(t *testing.T) {
 	db := openTestDB(t)
 	store := NewStore(db)
-	if err := store.Save(context.Background(), matchcore.SnapshotState{Symbol: "BTC-USDT", Sequence: 1}); err != nil {
+	if err := store.Save(context.Background(), matchcore.SnapshotState{Symbol: "ABC-USD", Sequence: 1}); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
-	if err := db.Model(&model.OrderBookSnapshot{}).Where("symbol = ?", "BTC-USDT").Update("payload", "{}").Error; err != nil {
+	if err := db.Model(&model.OrderBookSnapshot{}).Where("symbol = ?", "ABC-USD").Update("payload", "{}").Error; err != nil {
 		t.Fatalf("payload update error = %v", err)
 	}
 
-	_, err := store.LoadLatest(context.Background(), "BTC-USDT")
+	_, err := store.LoadLatest(context.Background(), "ABC-USD")
 	if !errors.Is(err, ErrChecksumMismatch) {
 		t.Fatalf("LoadLatest() error = %v, want ErrChecksumMismatch", err)
 	}

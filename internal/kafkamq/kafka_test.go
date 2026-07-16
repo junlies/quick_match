@@ -56,7 +56,7 @@ func TestProducerPublishJSON(t *testing.T) {
 	producer := NewProducerWithWriter(writer)
 
 	event := messaging.OrderSubmitted{EventID: "order:1001", EventType: messaging.EventOrderSubmitted, OrderID: 1001}
-	if err := producer.Publish(context.Background(), messaging.TopicOrders, "symbol:BTC-USDT", event); err != nil {
+	if err := producer.Publish(context.Background(), messaging.TopicOrders, "symbol:ABC-USD", event); err != nil {
 		t.Fatalf("Publish() error = %v", err)
 	}
 
@@ -64,7 +64,7 @@ func TestProducerPublishJSON(t *testing.T) {
 		t.Fatalf("messages = %d, want 1", len(writer.messages))
 	}
 	message := writer.messages[0]
-	if message.Topic != messaging.TopicOrders || string(message.Key) != "symbol:BTC-USDT" {
+	if message.Topic != messaging.TopicOrders || string(message.Key) != "symbol:ABC-USD" {
 		t.Fatalf("message topic/key = %s/%s", message.Topic, string(message.Key))
 	}
 	var got messaging.OrderSubmitted

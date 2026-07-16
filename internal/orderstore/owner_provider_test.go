@@ -17,7 +17,7 @@ func TestOwnerProviderUserIDForOrder(t *testing.T) {
 	if err := db.Create(&model.Order{
 		ID:           1001,
 		UserID:       42,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		Side:         "BUY",
 		Price:        100,
 		Quantity:     2,

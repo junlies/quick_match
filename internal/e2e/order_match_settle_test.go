@@ -58,25 +58,25 @@ func TestOrderMatchSettleFlow(t *testing.T) {
 	ctx := context.Background()
 	db := openTestDB(t)
 	seedSymbol(t, db)
-	seedBalance(t, db, 10, "USDT", "1000", "200")
-	seedBalance(t, db, 10, "BTC", "0", "0")
-	seedBalance(t, db, 20, "USDT", "0", "0")
+	seedBalance(t, db, 10, "USD", "1000", "200")
+	seedBalance(t, db, 10, "ABC", "0", "0")
+	seedBalance(t, db, 20, "USD", "0", "0")
 
 	broker := &memoryBroker{}
 	submitter := order.NewSubmitter(order.NewValidator(symbolstore.NewProvider(db)), broker)
 	orderStore := orderpersist.NewStore(db)
 
-	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "BTC-USDT", TickSize: 1, LotSize: 1})
+	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "ABC-USD", TickSize: 1, LotSize: 1})
 	if err != nil {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
-	processor, err := matchservice.NewProcessor("BTC-USDT", engine, &fixedDealID{id: 9000})
+	processor, err := matchservice.NewProcessor("ABC-USD", engine, &fixedDealID{id: 9000})
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
 	outbox := matchoutbox.NewStore(db)
 	dealStore := matchpersist.NewStore(db)
-	settleProcessor, err := settleservice.NewProcessorFromProvider(ctx, "BTC-USDT", symbolstore.NewProvider(db))
+	settleProcessor, err := settleservice.NewProcessorFromProvider(ctx, "ABC-USD", symbolstore.NewProvider(db))
 	if err != nil {
 		t.Fatalf("NewProcessorFromProvider() error = %v", err)
 	}
@@ -96,8 +96,8 @@ func TestOrderMatchSettleFlow(t *testing.T) {
 		}
 	}
 
-	submitAndProcessOrder(order.SubmitRequest{UserID: 20, OrderID: 1001, Symbol: "BTC-USDT", Side: order.SideSell, Price: "100", Quantity: "2"})
-	submitAndProcessOrder(order.SubmitRequest{UserID: 10, OrderID: 1002, Symbol: "BTC-USDT", Side: order.SideBuy, Price: "100", Quantity: "2"})
+	submitAndProcessOrder(order.SubmitRequest{UserID: 20, OrderID: 1001, Symbol: "ABC-USD", Side: order.SideSell, Price: "100", Quantity: "2"})
+	submitAndProcessOrder(order.SubmitRequest{UserID: 10, OrderID: 1002, Symbol: "ABC-USD", Side: order.SideBuy, Price: "100", Quantity: "2"})
 
 	matchMessage := broker.messages[len(broker.messages)-1]
 	if matchMessage.Topic != messaging.TopicMatchResults {
@@ -120,9 +120,9 @@ func TestOrderMatchSettleFlow(t *testing.T) {
 	if deal.TakerOrderID != 1002 || deal.MakerOrderID != 1001 || deal.QuoteAmount != "200" {
 		t.Fatalf("deal = %+v", deal)
 	}
-	assertBalance(t, db, 10, "USDT", "1000", "0")
-	assertBalance(t, db, 10, "BTC", "2", "0")
-	assertBalance(t, db, 20, "USDT", "200", "0")
+	assertBalance(t, db, 10, "USD", "1000", "0")
+	assertBalance(t, db, 10, "ABC", "2", "0")
+	assertBalance(t, db, 20, "USD", "200", "0")
 	notifications := 0
 	for _, message := range broker.messages {
 		if message.Topic == messaging.TopicUserNotifications {
@@ -141,11 +141,11 @@ func TestCancelAndAmendFlow(t *testing.T) {
 
 	broker := &memoryBroker{}
 	submitter := order.NewSubmitter(order.NewValidator(symbolstore.NewProvider(db)), broker)
-	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "BTC-USDT", TickSize: 1, LotSize: 1})
+	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "ABC-USD", TickSize: 1, LotSize: 1})
 	if err != nil {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
-	processor, err := matchservice.NewProcessor("BTC-USDT", engine, &fixedDealID{id: 9000})
+	processor, err := matchservice.NewProcessor("ABC-USD", engine, &fixedDealID{id: 9000})
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -169,11 +169,11 @@ func TestCancelAndAmendFlow(t *testing.T) {
 		}
 	}
 
-	if _, err := submitter.SubmitLimitOrder(ctx, order.SubmitRequest{UserID: 20, OrderID: 1001, Symbol: "BTC-USDT", Side: order.SideSell, Price: "100", Quantity: "2"}); err != nil {
+	if _, err := submitter.SubmitLimitOrder(ctx, order.SubmitRequest{UserID: 20, OrderID: 1001, Symbol: "ABC-USD", Side: order.SideSell, Price: "100", Quantity: "2"}); err != nil {
 		t.Fatalf("SubmitLimitOrder() error = %v", err)
 	}
 	processLastOrderMessage()
-	if _, err := submitter.CancelOrder(ctx, order.CancelRequest{UserID: 20, OrderID: 1001, Symbol: "BTC-USDT"}); err != nil {
+	if _, err := submitter.CancelOrder(ctx, order.CancelRequest{UserID: 20, OrderID: 1001, Symbol: "ABC-USD"}); err != nil {
 		t.Fatalf("CancelOrder() error = %v", err)
 	}
 	processLastOrderMessage()
@@ -187,11 +187,11 @@ func TestCancelAndAmendFlow(t *testing.T) {
 		t.Fatalf("cancel event = %+v", cancelEvent)
 	}
 
-	if _, err := submitter.SubmitLimitOrder(ctx, order.SubmitRequest{UserID: 20, OrderID: 1002, Symbol: "BTC-USDT", Side: order.SideSell, Price: "100", Quantity: "2"}); err != nil {
+	if _, err := submitter.SubmitLimitOrder(ctx, order.SubmitRequest{UserID: 20, OrderID: 1002, Symbol: "ABC-USD", Side: order.SideSell, Price: "100", Quantity: "2"}); err != nil {
 		t.Fatalf("SubmitLimitOrder() error = %v", err)
 	}
 	processLastOrderMessage()
-	if _, err := submitter.AmendLimitOrder(ctx, order.AmendRequest{UserID: 20, OrderID: 1002, Symbol: "BTC-USDT", Price: "101", Quantity: "2"}); err != nil {
+	if _, err := submitter.AmendLimitOrder(ctx, order.AmendRequest{UserID: 20, OrderID: 1002, Symbol: "ABC-USD", Price: "101", Quantity: "2"}); err != nil {
 		t.Fatalf("AmendLimitOrder() error = %v", err)
 	}
 	processLastOrderMessage()
@@ -243,9 +243,9 @@ func seedSymbol(t *testing.T, db *gorm.DB) {
 	t.Helper()
 
 	saved, err := model.NewSymbolFromRule(symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 0,
 		QtyScale:   0,
 		TickSize:   1,

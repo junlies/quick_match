@@ -29,7 +29,7 @@ func TestStorePersistsMatchResult(t *testing.T) {
 	}
 	if saved.ID != 9001 ||
 		saved.Sequence != 7 ||
-		saved.Symbol != "BTC-USDT" ||
+		saved.Symbol != "ABC-USD" ||
 		saved.TakerOrderID != 1002 ||
 		saved.MakerOrderID != 1001 ||
 		saved.TakerRole != "TAKER" ||
@@ -112,7 +112,7 @@ func validResult() messaging.MatchResult {
 		EventType:          messaging.EventMatchResult,
 		Sequence:           7,
 		DealID:             9001,
-		Symbol:             "BTC-USDT",
+		Symbol:             "ABC-USD",
 		TakerOrderID:       1002,
 		MakerOrderID:       1001,
 		TakerLiquidityRole: "TAKER",

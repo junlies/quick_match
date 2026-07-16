@@ -30,7 +30,7 @@ func TestStorePersistsSubmittedOrder(t *testing.T) {
 	if saved.ID != 1001 ||
 		saved.UserID != 42 ||
 		saved.AccountGroupID != 9001 ||
-		saved.Symbol != "BTC-USDT" ||
+		saved.Symbol != "ABC-USD" ||
 		saved.Side != "BUY" ||
 		saved.TimeInForce != "GTC" ||
 		saved.PostOnly ||
@@ -116,7 +116,7 @@ func validEvent() messaging.OrderSubmitted {
 		OrderID:             1001,
 		UserID:              42,
 		AccountGroupID:      9001,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		Side:                "BUY",
 		TimeInForce:         "GTC",
 		PostOnly:            false,

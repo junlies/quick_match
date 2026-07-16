@@ -129,7 +129,7 @@ func TestSubmitterPublishesNormalizedOrder(t *testing.T) {
 		t.Fatalf("published messages = %d, want 1", len(producer.messages))
 	}
 	message := producer.messages[0]
-	if message.topic != messaging.TopicOrders || message.key != messaging.OrderMessageKey("BTC-USDT") {
+	if message.topic != messaging.TopicOrders || message.key != messaging.OrderMessageKey("ABC-USD") {
 		t.Fatalf("published topic/key = %s/%s", message.topic, message.key)
 	}
 
@@ -142,7 +142,7 @@ func TestSubmitterPublishesNormalizedOrder(t *testing.T) {
 		event.OrderID != 1001 ||
 		event.UserID != 42 ||
 		event.AccountGroupID != 0 ||
-		event.Symbol != "BTC-USDT" ||
+		event.Symbol != "ABC-USD" ||
 		event.Side != string(SideBuy) ||
 		event.TimeInForce != string(TimeInForceGTC) ||
 		event.PostOnly ||
@@ -178,7 +178,7 @@ func TestSubmitterRecordsMetrics(t *testing.T) {
 
 func TestSubmitterReturnsIdempotentSubmitWithoutPublishing(t *testing.T) {
 	producer := &fakeProducer{}
-	existing := NormalizedOrder{ID: 1001, UserID: 42, ClientRequestID: "req-1", Symbol: "BTC-USDT"}
+	existing := NormalizedOrder{ID: 1001, UserID: 42, ClientRequestID: "req-1", Symbol: "ABC-USD"}
 	submitter := NewSubmitter(
 		NewValidator(testProvider(testSymbol())),
 		producer,
@@ -232,8 +232,8 @@ func TestSubmitterFreezesFundsBeforePublishing(t *testing.T) {
 	req := freezer.requests[0]
 	if req.UserID != 42 ||
 		req.OrderID != 1001 ||
-		req.Symbol != "BTC-USDT" ||
-		req.Asset != "USDT" ||
+		req.Symbol != "ABC-USD" ||
+		req.Asset != "USD" ||
 		req.Amount != "779258990250" ||
 		req.IdempotencyKey != "order:1001:freeze" {
 		t.Fatalf("freeze request = %+v", req)
@@ -295,7 +295,7 @@ func TestSubmitterRejectsRiskBeforeFreezeAndPublish(t *testing.T) {
 		t.Fatalf("audit events = %d, want 1", len(auditor.events))
 	}
 	event := auditor.events[0]
-	if event.OrderID != 1001 || event.UserID != 42 || event.Symbol != "BTC-USDT" || event.Reason != RiskReasonAccountFrozen || event.CreatedAtMillis != 2222 {
+	if event.OrderID != 1001 || event.UserID != 42 || event.Symbol != "ABC-USD" || event.Reason != RiskReasonAccountFrozen || event.CreatedAtMillis != 2222 {
 		t.Fatalf("audit event = %+v", event)
 	}
 }
@@ -389,17 +389,17 @@ func TestSubmitterPublishesCancelOrderRequest(t *testing.T) {
 		}),
 	)
 
-	result, err := submitter.CancelOrder(context.Background(), CancelRequest{UserID: 42, AccountGroupID: 9001, OrderID: 1001, Symbol: "BTC-USDT"})
+	result, err := submitter.CancelOrder(context.Background(), CancelRequest{UserID: 42, AccountGroupID: 9001, OrderID: 1001, Symbol: "ABC-USD"})
 	if err != nil {
 		t.Fatalf("CancelOrder() error = %v", err)
 	}
-	if result.OrderID != 1001 || result.Symbol != "BTC-USDT" {
+	if result.OrderID != 1001 || result.Symbol != "ABC-USD" {
 		t.Fatalf("result = %+v", result)
 	}
 	if len(producer.messages) != 1 {
 		t.Fatalf("published messages = %d, want 1", len(producer.messages))
 	}
-	if producer.messages[0].key != messaging.OrderMessageKey("BTC-USDT") {
+	if producer.messages[0].key != messaging.OrderMessageKey("ABC-USD") {
 		t.Fatalf("cancel key = %s, want symbol key", producer.messages[0].key)
 	}
 	event, ok := producer.messages[0].value.(messaging.OrderCancelRequested)
@@ -410,7 +410,7 @@ func TestSubmitterPublishesCancelOrderRequest(t *testing.T) {
 		event.OrderID != 1001 ||
 		event.UserID != 42 ||
 		event.AccountGroupID != 9001 ||
-		event.Symbol != "BTC-USDT" ||
+		event.Symbol != "ABC-USD" ||
 		event.CreatedAtMillis != 123456789 {
 		t.Fatalf("event = %+v", event)
 	}
@@ -430,7 +430,7 @@ func TestSubmitterPublishesAmendOrderRequest(t *testing.T) {
 		UserID:         42,
 		AccountGroupID: 9001,
 		OrderID:        1001,
-		Symbol:         "BTC-USDT",
+		Symbol:         "ABC-USD",
 		Price:          "63123.45",
 		Quantity:       "0.00123450",
 	})
@@ -451,7 +451,7 @@ func TestSubmitterPublishesAmendOrderRequest(t *testing.T) {
 		event.CreatedAtMillis != 123456789 {
 		t.Fatalf("event = %+v", event)
 	}
-	if producer.messages[0].key != messaging.OrderMessageKey("BTC-USDT") {
+	if producer.messages[0].key != messaging.OrderMessageKey("ABC-USD") {
 		t.Fatalf("amend key = %s, want symbol key", producer.messages[0].key)
 	}
 }

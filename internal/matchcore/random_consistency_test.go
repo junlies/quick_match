@@ -23,7 +23,7 @@ func TestRandomLimitOrderConsistency(t *testing.T) {
 	for i := int64(1); i <= 200; i++ {
 		order := Order{
 			ID:       i,
-			Symbol:   "BTC-USDT",
+			Symbol:   "ABC-USD",
 			Side:     randomSide(random),
 			Price:    int64(90 + random.Intn(21)),
 			Quantity: int64(1 + random.Intn(5)),

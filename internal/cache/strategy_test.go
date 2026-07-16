@@ -22,7 +22,7 @@ func (fakeStore) Delete(context.Context, string) error {
 }
 
 func TestKeyBuilders(t *testing.T) {
-	if key := SymbolKey("BTC-USDT"); key != "symbol:BTC-USDT" {
+	if key := SymbolKey("ABC-USD"); key != "symbol:ABC-USD" {
 		t.Fatalf("SymbolKey() = %q", key)
 	}
 	if key := RateLimitKey("user", "42"); key != "rate_limit:user:42" {

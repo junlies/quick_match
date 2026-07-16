@@ -38,7 +38,7 @@ func (s *fakeSymbols) SetStatus(_ context.Context, _ string, status symbolrules.
 type fakeBooks struct{}
 
 func (fakeBooks) OrderBookSnapshot(int) matchcore.BookSnapshot {
-	return matchcore.BookSnapshot{Symbol: "BTC-USDT"}
+	return matchcore.BookSnapshot{Symbol: "ABC-USD"}
 }
 
 type fakeReconciler struct{}
@@ -58,7 +58,7 @@ func TestServiceSetSymbolStatusAudits(t *testing.T) {
 	audit := &fakeAudit{}
 	symbols := &fakeSymbols{}
 	service := NewService(fakeAuth(true), audit, symbols, fakeBooks{}, fakeReconciler{})
-	if err := service.SetSymbolStatus(context.Background(), "ops", "BTC-USDT", symbolrules.StatusHalted); err != nil {
+	if err := service.SetSymbolStatus(context.Background(), "ops", "ABC-USD", symbolrules.StatusHalted); err != nil {
 		t.Fatalf("SetSymbolStatus() error = %v", err)
 	}
 	if symbols.status != symbolrules.StatusHalted || len(audit.actions) != 1 {
@@ -72,10 +72,10 @@ func TestServiceOrderBookAndReconcile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OrderBook() error = %v", err)
 	}
-	if book.Symbol != "BTC-USDT" {
+	if book.Symbol != "ABC-USD" {
 		t.Fatalf("book = %+v", book)
 	}
-	if _, err := service.Reconcile(context.Background(), "ops", "BTC-USDT"); err != nil {
+	if _, err := service.Reconcile(context.Background(), "ops", "ABC-USD"); err != nil {
 		t.Fatalf("Reconcile() error = %v", err)
 	}
 }

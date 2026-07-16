@@ -30,7 +30,7 @@ func TestStoreEnqueuesMatchResult(t *testing.T) {
 	}
 	if saved.DealID != 9001 ||
 		saved.Sequence != 7 ||
-		saved.Symbol != "BTC-USDT" ||
+		saved.Symbol != "ABC-USD" ||
 		saved.Status != string(model.OutboxStatusPending) ||
 		saved.Attempts != 0 ||
 		!saved.CreatedAt.Equal(time.UnixMilli(2000)) ||
@@ -42,7 +42,7 @@ func TestStoreEnqueuesMatchResult(t *testing.T) {
 	if err := json.Unmarshal([]byte(saved.Payload), &payload); err != nil {
 		t.Fatalf("payload Unmarshal() error = %v", err)
 	}
-	if payload.DealID != 9001 || payload.Sequence != 7 || payload.Symbol != "BTC-USDT" {
+	if payload.DealID != 9001 || payload.Sequence != 7 || payload.Symbol != "ABC-USD" {
 		t.Fatalf("payload = %+v", payload)
 	}
 }
@@ -55,7 +55,7 @@ func TestStoreEnqueueMatchResultIsIdempotent(t *testing.T) {
 		t.Fatalf("first EnqueueMatchResult() error = %v", err)
 	}
 	duplicate := validResult()
-	duplicate.Symbol = "ETH-USDT"
+	duplicate.Symbol = "XYZ-USD"
 	if err := store.EnqueueMatchResult(context.Background(), duplicate); err != nil {
 		t.Fatalf("duplicate EnqueueMatchResult() error = %v", err)
 	}
@@ -72,7 +72,7 @@ func TestStoreEnqueueMatchResultIsIdempotent(t *testing.T) {
 	if err := db.First(&saved, "deal_id = ?", 9001).Error; err != nil {
 		t.Fatalf("First() error = %v", err)
 	}
-	if saved.Symbol != "BTC-USDT" {
+	if saved.Symbol != "ABC-USD" {
 		t.Fatalf("duplicate changed saved outbox = %+v", saved)
 	}
 }
@@ -108,7 +108,7 @@ func TestStoreEnqueuesOrderStateEvent(t *testing.T) {
 		t.Fatalf("First() order event outbox error = %v", err)
 	}
 	if outbox.Sequence != 8 ||
-		outbox.Symbol != "BTC-USDT" ||
+		outbox.Symbol != "ABC-USD" ||
 		outbox.Status != string(model.OutboxStatusPending) ||
 		outbox.Attempts != 0 ||
 		!outbox.CreatedAt.Equal(time.UnixMilli(2000)) ||
@@ -125,7 +125,7 @@ func TestStoreEnqueueOrderStateEventIsIdempotent(t *testing.T) {
 		t.Fatalf("first EnqueueOrderStateEvent() error = %v", err)
 	}
 	duplicate := validOrderStateEvent()
-	duplicate.Symbol = "ETH-USDT"
+	duplicate.Symbol = "XYZ-USD"
 	if err := store.EnqueueOrderStateEvent(context.Background(), duplicate); err != nil {
 		t.Fatalf("duplicate EnqueueOrderStateEvent() error = %v", err)
 	}
@@ -195,7 +195,7 @@ func validResult() messaging.MatchResult {
 		EventType:    messaging.EventMatchResult,
 		Sequence:     7,
 		DealID:       9001,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		TakerOrderID: 1002,
 		MakerOrderID: 1001,
 		Price:        100,
@@ -209,7 +209,7 @@ func validOrderStateEvent() messaging.OrderStateEvent {
 		EventID:             "order_state:stp:1002:1001:taker",
 		EventType:           messaging.EventOrderStateChanged,
 		Sequence:            8,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		OrderID:             1002,
 		UserID:              42,
 		AccountGroupID:      9001,

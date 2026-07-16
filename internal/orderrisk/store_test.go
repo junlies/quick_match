@@ -24,7 +24,7 @@ func TestStoreRecordsRiskDecision(t *testing.T) {
 		OrderID:         1001,
 		UserID:          42,
 		AccountGroupID:  9001,
-		Symbol:          "BTC-USDT",
+		Symbol:          "ABC-USD",
 		Reason:          order.RiskReasonAccountFrozen,
 		CreatedAtMillis: 123456789,
 	}); err != nil {
@@ -35,7 +35,7 @@ func TestStoreRecordsRiskDecision(t *testing.T) {
 	if err := db.First(&record, "order_id = ?", 1001).Error; err != nil {
 		t.Fatalf("RiskDecisionAudit First() error = %v", err)
 	}
-	if record.UserID != 42 || record.AccountGroupID != 9001 || record.Symbol != "BTC-USDT" || record.Reason != order.RiskReasonAccountFrozen {
+	if record.UserID != 42 || record.AccountGroupID != 9001 || record.Symbol != "ABC-USD" || record.Reason != order.RiskReasonAccountFrozen {
 		t.Fatalf("record = %+v", record)
 	}
 }

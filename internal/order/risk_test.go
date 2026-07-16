@@ -93,7 +93,7 @@ func riskOrder() NormalizedOrder {
 	return NormalizedOrder{
 		ID:             1001,
 		UserID:         42,
-		Symbol:         "BTC-USDT",
+		Symbol:         "ABC-USD",
 		Side:           SideBuy,
 		Price:          6312345,
 		Quantity:       123450,

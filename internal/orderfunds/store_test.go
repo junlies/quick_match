@@ -14,13 +14,13 @@ import (
 
 func TestStoreFreezesFunds(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "1000", "200")
+	seedBalance(t, db, 42, "USD", "1000", "200")
 	store := NewStore(db, WithClock(func() time.Time { return time.UnixMilli(1234) }))
 
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("Freeze() error = %v", err)
 	}
-	assertBalance(t, db, 42, "USDT", "700", "500")
+	assertBalance(t, db, 42, "USD", "700", "500")
 	assertLedger(t, db, "order:1001:freeze:ledger:freeze", model.LedgerTypeFreeze, "1000", "700", "200", "500")
 
 	var record model.FundFreeze
@@ -40,7 +40,7 @@ func TestStoreFreezesFunds(t *testing.T) {
 
 func TestStoreFreezeIsIdempotent(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "1000", "200")
+	seedBalance(t, db, 42, "USD", "1000", "200")
 	store := NewStore(db)
 
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
@@ -49,24 +49,24 @@ func TestStoreFreezeIsIdempotent(t *testing.T) {
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("duplicate Freeze() error = %v", err)
 	}
-	assertBalance(t, db, 42, "USDT", "700", "500")
+	assertBalance(t, db, 42, "USD", "700", "500")
 }
 
 func TestStoreFreezeRejectsInsufficientFunds(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "100", "0")
+	seedBalance(t, db, 42, "USD", "100", "0")
 	store := NewStore(db)
 
 	err := store.Freeze(context.Background(), validFreeze())
 	if !errors.Is(err, ErrInsufficientFunds) {
 		t.Fatalf("Freeze() error = %v, want ErrInsufficientFunds", err)
 	}
-	assertBalance(t, db, 42, "USDT", "100", "0")
+	assertBalance(t, db, 42, "USD", "100", "0")
 }
 
 func TestStoreReleaseFreezeRestoresBalanceAndMarksRecord(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "1000", "200")
+	seedBalance(t, db, 42, "USD", "1000", "200")
 	store := NewStore(db)
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("Freeze() error = %v", err)
@@ -77,7 +77,7 @@ func TestStoreReleaseFreezeRestoresBalanceAndMarksRecord(t *testing.T) {
 	if err := store.ReleaseFreeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("ReleaseFreeze() error = %v", err)
 	}
-	assertBalance(t, db, 42, "USDT", "1000", "200")
+	assertBalance(t, db, 42, "USD", "1000", "200")
 	assertLedger(t, db, "order:1001:freeze:ledger:release", model.LedgerTypeRelease, "700", "1000", "500", "200")
 
 	var record model.FundFreeze
@@ -91,7 +91,7 @@ func TestStoreReleaseFreezeRestoresBalanceAndMarksRecord(t *testing.T) {
 
 func TestStoreReleaseFreezeIsIdempotent(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "1000", "200")
+	seedBalance(t, db, 42, "USD", "1000", "200")
 	store := NewStore(db)
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("Freeze() error = %v", err)
@@ -102,7 +102,7 @@ func TestStoreReleaseFreezeIsIdempotent(t *testing.T) {
 	if err := store.ReleaseFreeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("duplicate ReleaseFreeze() error = %v", err)
 	}
-	assertBalance(t, db, 42, "USDT", "1000", "200")
+	assertBalance(t, db, 42, "USD", "1000", "200")
 	var count int64
 	if err := db.Model(&model.Ledger{}).Where("business_key LIKE ?", "order:1001:freeze:ledger:release").Count(&count).Error; err != nil {
 		t.Fatalf("ledger Count() error = %v", err)
@@ -114,7 +114,7 @@ func TestStoreReleaseFreezeIsIdempotent(t *testing.T) {
 
 func TestStoreReleaseOrderUsesFrozenRecord(t *testing.T) {
 	db := openTestDB(t)
-	seedBalance(t, db, 42, "USDT", "1000", "200")
+	seedBalance(t, db, 42, "USD", "1000", "200")
 	store := NewStore(db)
 	if err := store.Freeze(context.Background(), validFreeze()); err != nil {
 		t.Fatalf("Freeze() error = %v", err)
@@ -124,7 +124,7 @@ func TestStoreReleaseOrderUsesFrozenRecord(t *testing.T) {
 		t.Fatalf("ReleaseOrder() error = %v", err)
 	}
 
-	assertBalance(t, db, 42, "USDT", "1000", "200")
+	assertBalance(t, db, 42, "USD", "1000", "200")
 	assertLedger(t, db, "order:1001:freeze:ledger:cancel_requested", model.LedgerTypeRelease, "700", "1000", "500", "200")
 }
 
@@ -178,8 +178,8 @@ func validFreeze() order.FreezeRequest {
 	return order.FreezeRequest{
 		UserID:         42,
 		OrderID:        1001,
-		Symbol:         "BTC-USDT",
-		Asset:          "USDT",
+		Symbol:         "ABC-USD",
+		Asset:          "USD",
 		Amount:         "300",
 		IdempotencyKey: "order:1001:freeze",
 	}

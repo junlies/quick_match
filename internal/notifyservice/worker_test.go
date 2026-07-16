@@ -48,7 +48,7 @@ func TestWorkerPublishesUserTradeNotifications(t *testing.T) {
 		EventID:      "deal:9001",
 		EventType:    messaging.EventMatchResult,
 		DealID:       9001,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		TakerOrderID: 1002,
 		MakerOrderID: 1001,
 		Price:        100,
@@ -69,8 +69,8 @@ func TestWorkerPublishesUserTradeNotifications(t *testing.T) {
 		t.Fatalf("published messages = %d, want 2", len(producer.messages))
 	}
 	want := []messaging.UserTradeNotification{
-		{SchemaVersion: messaging.CurrentSchemaVersion, EventID: "trade:9001:1002", EventType: messaging.EventUserTradeNotification, UserID: 10, DealID: 9001, Symbol: "BTC-USDT", OrderID: 1002, CounterOrderID: 1001, Price: 100, Quantity: 2, QuoteAmount: "200"},
-		{SchemaVersion: messaging.CurrentSchemaVersion, EventID: "trade:9001:1001", EventType: messaging.EventUserTradeNotification, UserID: 20, DealID: 9001, Symbol: "BTC-USDT", OrderID: 1001, CounterOrderID: 1002, Price: 100, Quantity: 2, QuoteAmount: "200"},
+		{SchemaVersion: messaging.CurrentSchemaVersion, EventID: "trade:9001:1002", EventType: messaging.EventUserTradeNotification, UserID: 10, DealID: 9001, Symbol: "ABC-USD", OrderID: 1002, CounterOrderID: 1001, Price: 100, Quantity: 2, QuoteAmount: "200"},
+		{SchemaVersion: messaging.CurrentSchemaVersion, EventID: "trade:9001:1001", EventType: messaging.EventUserTradeNotification, UserID: 20, DealID: 9001, Symbol: "ABC-USD", OrderID: 1001, CounterOrderID: 1002, Price: 100, Quantity: 2, QuoteAmount: "200"},
 	}
 	for i := range want {
 		if producer.messages[i].topic != messaging.TopicUserNotifications {
@@ -92,7 +92,7 @@ func TestWorkerPublishesUserTradeNotifications(t *testing.T) {
 func TestWorkerPropagatesOwnerError(t *testing.T) {
 	ownerErr := errors.New("owner store unavailable")
 	worker := NewWorker(
-		fakeConsumer{message: messaging.Message{Topic: messaging.TopicMatchResults, Key: "k", Value: messaging.MatchResult{EventType: messaging.EventMatchResult, DealID: 9001, Symbol: "BTC-USDT", TakerOrderID: 1002, MakerOrderID: 1001, Price: 100, Quantity: 2}}},
+		fakeConsumer{message: messaging.Message{Topic: messaging.TopicMatchResults, Key: "k", Value: messaging.MatchResult{EventType: messaging.EventMatchResult, DealID: 9001, Symbol: "ABC-USD", TakerOrderID: 1002, MakerOrderID: 1001, Price: 100, Quantity: 2}}},
 		&fakeProducer{},
 		fakeOwnerProvider{err: ownerErr},
 	)
@@ -107,7 +107,7 @@ func TestWorkerPublishesUserOrderStateNotification(t *testing.T) {
 	event := messaging.OrderStateEvent{
 		EventID:             "order_state:cancel:1001",
 		EventType:           messaging.EventOrderStateChanged,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		OrderID:             1001,
 		UserID:              20,
 		Status:              "CANCELED",

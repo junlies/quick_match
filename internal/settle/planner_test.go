@@ -12,9 +12,9 @@ import (
 
 func testSymbol() symbolrules.Symbol {
 	return symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   1,
@@ -28,7 +28,7 @@ func testMatchResult() messaging.MatchResult {
 		EventID:      "evt-1",
 		EventType:    messaging.EventMatchResult,
 		DealID:       100,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		TakerOrderID: 200,
 		MakerOrderID: 201,
 		Price:        6312345,
@@ -43,7 +43,7 @@ func TestPlanSettlement(t *testing.T) {
 	}
 
 	wantQuote := new(big.Int).Mul(big.NewInt(6312345), big.NewInt(123450)).String()
-	if plan.DealID != 100 || plan.Symbol != "BTC-USDT" || plan.QuoteAmount != wantQuote {
+	if plan.DealID != 100 || plan.Symbol != "ABC-USD" || plan.QuoteAmount != wantQuote {
 		t.Fatalf("plan = %+v, want deal/symbol/quote amount", plan)
 	}
 	if len(plan.Mutations) != 4 {
@@ -51,10 +51,10 @@ func TestPlanSettlement(t *testing.T) {
 	}
 
 	want := []BalanceMutation{
-		{OrderID: 200, Asset: "USDT", Type: MutationReleaseFrozen, Amount: wantQuote},
-		{OrderID: 200, Asset: "USDT", Type: MutationDebitAvailable, Amount: wantQuote},
-		{OrderID: 200, Asset: "BTC", Type: MutationCreditAvailable, Amount: "123450"},
-		{OrderID: 201, Asset: "USDT", Type: MutationCreditAvailable, Amount: wantQuote},
+		{OrderID: 200, Asset: "USD", Type: MutationReleaseFrozen, Amount: wantQuote},
+		{OrderID: 200, Asset: "USD", Type: MutationDebitAvailable, Amount: wantQuote},
+		{OrderID: 200, Asset: "ABC", Type: MutationCreditAvailable, Amount: "123450"},
+		{OrderID: 201, Asset: "USD", Type: MutationCreditAvailable, Amount: wantQuote},
 	}
 	for i := range want {
 		if plan.Mutations[i] != want[i] {
@@ -87,7 +87,7 @@ func TestPlanSettlementRejectsInvalidInput(t *testing.T) {
 
 func TestPlanSettlementRejectsSymbolMismatch(t *testing.T) {
 	rule := testSymbol()
-	rule.Code = "ETH-USDT"
+	rule.Code = "XYZ-USD"
 
 	_, err := PlanSettlement(testMatchResult(), rule)
 	if !errors.Is(err, ErrSymbolMismatch) {
@@ -116,7 +116,7 @@ func TestPlanSettlementWithFees(t *testing.T) {
 	result.CreatedAtMillis = 5000
 	plan, err := PlanSettlementWithFees(result, testSymbol(), FeeSchedules{
 		Taker: FeeSchedule{
-			Symbol:         "BTC-USDT",
+			Symbol:         "ABC-USD",
 			UserTier:       "VIP1",
 			Role:           LiquidityRoleTaker,
 			FeeAssetMode:   FeeAssetQuote,
@@ -127,7 +127,7 @@ func TestPlanSettlementWithFees(t *testing.T) {
 			EndsAtMillis:   6000,
 		},
 		Maker: FeeSchedule{
-			Symbol:       "BTC-USDT",
+			Symbol:       "ABC-USD",
 			UserTier:     "VIP2",
 			Role:         LiquidityRoleMaker,
 			FeeAssetMode: FeeAssetBase,
@@ -149,7 +149,7 @@ func TestPlanSettlementWithFees(t *testing.T) {
 	if plan.Fees[0].OrderID != 200 ||
 		plan.Fees[0].Role != LiquidityRoleTaker ||
 		plan.Fees[0].UserTier != "VIP1" ||
-		plan.Fees[0].Asset != "USDT" ||
+		plan.Fees[0].Asset != "USD" ||
 		plan.Fees[0].Amount != wantTakerFee.String() ||
 		plan.Fees[0].RebateAmount != "0" {
 		t.Fatalf("taker fee = %+v, want amount %s", plan.Fees[0], wantTakerFee)
@@ -157,7 +157,7 @@ func TestPlanSettlementWithFees(t *testing.T) {
 	if plan.Fees[1].OrderID != 201 ||
 		plan.Fees[1].Role != LiquidityRoleMaker ||
 		plan.Fees[1].UserTier != "VIP2" ||
-		plan.Fees[1].Asset != "BTC" ||
+		plan.Fees[1].Asset != "ABC" ||
 		plan.Fees[1].Amount != "0" ||
 		plan.Fees[1].RebateAmount != "62" {
 		t.Fatalf("maker fee = %+v, want zero fee and rebate 62", plan.Fees[1])

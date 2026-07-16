@@ -40,7 +40,7 @@ func (p *fakeFeeProvider) FeeSchedule(_ context.Context, req FeeScheduleRequest)
 }
 
 func TestNewProcessorFromProvider(t *testing.T) {
-	processor, err := NewProcessorFromProvider(context.Background(), "BTC-USDT", fakeSymbolProvider{rule: testSymbol()})
+	processor, err := NewProcessorFromProvider(context.Background(), "ABC-USD", fakeSymbolProvider{rule: testSymbol()})
 	if err != nil {
 		t.Fatalf("NewProcessorFromProvider() error = %v", err)
 	}
@@ -56,19 +56,19 @@ func TestNewProcessorFromProvider(t *testing.T) {
 
 func TestNewProcessorFromProviderPropagatesProviderError(t *testing.T) {
 	providerErr := errors.New("symbol store unavailable")
-	_, err := NewProcessorFromProvider(context.Background(), "BTC-USDT", fakeSymbolProvider{err: providerErr})
+	_, err := NewProcessorFromProvider(context.Background(), "ABC-USD", fakeSymbolProvider{err: providerErr})
 	if !errors.Is(err, providerErr) {
 		t.Fatalf("NewProcessorFromProvider() error = %v, want provider error", err)
 	}
 }
 
 func TestProcessorRejectsOtherSymbols(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
 	result := validMatchResult()
-	result.Symbol = "ETH-USDT"
+	result.Symbol = "XYZ-USD"
 
 	_, err = processor.ProcessMatchResult(context.Background(), result)
 	if !errors.Is(err, ErrSymbolMismatch) {
@@ -77,7 +77,7 @@ func TestProcessorRejectsOtherSymbols(t *testing.T) {
 }
 
 func TestProcessorPlansSettlement(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -87,14 +87,14 @@ func TestProcessorPlansSettlement(t *testing.T) {
 		t.Fatalf("ProcessMatchResult() error = %v", err)
 	}
 
-	if plan.DealID != 9001 || plan.Symbol != "BTC-USDT" || plan.QuoteAmount != "200" {
+	if plan.DealID != 9001 || plan.Symbol != "ABC-USD" || plan.QuoteAmount != "200" {
 		t.Fatalf("plan = %+v", plan)
 	}
 	want := []settle.BalanceMutation{
-		{OrderID: 1002, Asset: "USDT", Type: settle.MutationReleaseFrozen, Amount: "200"},
-		{OrderID: 1002, Asset: "USDT", Type: settle.MutationDebitAvailable, Amount: "200"},
-		{OrderID: 1002, Asset: "BTC", Type: settle.MutationCreditAvailable, Amount: "2"},
-		{OrderID: 1001, Asset: "USDT", Type: settle.MutationCreditAvailable, Amount: "200"},
+		{OrderID: 1002, Asset: "USD", Type: settle.MutationReleaseFrozen, Amount: "200"},
+		{OrderID: 1002, Asset: "USD", Type: settle.MutationDebitAvailable, Amount: "200"},
+		{OrderID: 1002, Asset: "ABC", Type: settle.MutationCreditAvailable, Amount: "2"},
+		{OrderID: 1001, Asset: "USD", Type: settle.MutationCreditAvailable, Amount: "200"},
 	}
 	if len(plan.Mutations) != len(want) {
 		t.Fatalf("mutations len = %d, want %d", len(plan.Mutations), len(want))
@@ -108,10 +108,10 @@ func TestProcessorPlansSettlement(t *testing.T) {
 
 func TestProcessorPlansSettlementWithFeeProvider(t *testing.T) {
 	feeProvider := &fakeFeeProvider{schedules: map[settle.LiquidityRole]settle.FeeSchedule{
-		settle.LiquidityRoleTaker: {Symbol: "BTC-USDT", Role: settle.LiquidityRoleTaker, FeeAssetMode: settle.FeeAssetQuote, RateBps: 100},
-		settle.LiquidityRoleMaker: {Symbol: "BTC-USDT", Role: settle.LiquidityRoleMaker, FeeAssetMode: settle.FeeAssetQuote, RateBps: 0, RebateBps: 50},
+		settle.LiquidityRoleTaker: {Symbol: "ABC-USD", Role: settle.LiquidityRoleTaker, FeeAssetMode: settle.FeeAssetQuote, RateBps: 100},
+		settle.LiquidityRoleMaker: {Symbol: "ABC-USD", Role: settle.LiquidityRoleMaker, FeeAssetMode: settle.FeeAssetQuote, RateBps: 0, RebateBps: 50},
 	}}
-	processor, err := NewProcessor("BTC-USDT", testSymbol(), WithFeeScheduleProvider(feeProvider))
+	processor, err := NewProcessor("ABC-USD", testSymbol(), WithFeeScheduleProvider(feeProvider))
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -136,9 +136,9 @@ func TestProcessorPlansSettlementWithFeeProvider(t *testing.T) {
 
 func testSymbol() symbolrules.Symbol {
 	return symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   1,
@@ -152,7 +152,7 @@ func validMatchResult() messaging.MatchResult {
 		EventID:      "deal:9001",
 		EventType:    messaging.EventMatchResult,
 		DealID:       9001,
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		TakerOrderID: 1002,
 		MakerOrderID: 1001,
 		Price:        100,

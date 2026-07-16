@@ -75,7 +75,7 @@ func TestSubmitLimitOrder(t *testing.T) {
 		UserId:              42,
 		AccountGroupId:      9001,
 		OrderId:             1001,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		Side:                orderv1.Side_SIDE_BUY,
 		TimeInForce:         orderv1.TimeInForce_TIME_IN_FORCE_IOC,
 		PostOnly:            true,
@@ -88,7 +88,7 @@ func TestSubmitLimitOrder(t *testing.T) {
 	}
 
 	if resp.OrderId != 1001 ||
-		resp.Symbol != "BTC-USDT" ||
+		resp.Symbol != "ABC-USD" ||
 		resp.AccountGroupId != 9001 ||
 		resp.Side != orderv1.Side_SIDE_BUY ||
 		resp.TimeInForce != orderv1.TimeInForce_TIME_IN_FORCE_IOC ||
@@ -114,7 +114,7 @@ func TestSubmitLimitOrderUsesIDGenerator(t *testing.T) {
 
 	resp, err := client.SubmitLimitOrder(context.Background(), &orderv1.SubmitLimitOrderRequest{
 		UserId:   42,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     orderv1.Side_SIDE_SELL,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -139,12 +139,12 @@ func TestCancelOrder(t *testing.T) {
 		UserId:         42,
 		AccountGroupId: 9001,
 		OrderId:        1001,
-		Symbol:         "BTC-USDT",
+		Symbol:         "ABC-USD",
 	})
 	if err != nil {
 		t.Fatalf("CancelOrder() error = %v", err)
 	}
-	if resp.OrderId != 1001 || resp.Symbol != "BTC-USDT" || resp.AccountGroupId != 9001 || resp.Status != "ACCEPTED" {
+	if resp.OrderId != 1001 || resp.Symbol != "ABC-USD" || resp.AccountGroupId != 9001 || resp.Status != "ACCEPTED" {
 		t.Fatalf("response = %+v", resp)
 	}
 	if producer.messages != 1 {
@@ -164,7 +164,7 @@ func TestAmendLimitOrder(t *testing.T) {
 		UserId:         42,
 		AccountGroupId: 9001,
 		OrderId:        1001,
-		Symbol:         "BTC-USDT",
+		Symbol:         "ABC-USD",
 		Price:          "63123.45",
 		Quantity:       "0.00123450",
 	})
@@ -172,7 +172,7 @@ func TestAmendLimitOrder(t *testing.T) {
 		t.Fatalf("AmendLimitOrder() error = %v", err)
 	}
 	if resp.OrderId != 1001 ||
-		resp.Symbol != "BTC-USDT" ||
+		resp.Symbol != "ABC-USD" ||
 		resp.AccountGroupId != 9001 ||
 		resp.PriceInt != 6312345 ||
 		resp.QuantityInt != 123450 ||
@@ -194,7 +194,7 @@ func TestSubmitLimitOrderRejectsInvalidSide(t *testing.T) {
 	_, err := client.SubmitLimitOrder(context.Background(), &orderv1.SubmitLimitOrderRequest{
 		UserId:   42,
 		OrderId:  1001,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     orderv1.Side_SIDE_UNSPECIFIED,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -215,7 +215,7 @@ func TestSubmitLimitOrderMapsDependencyErrors(t *testing.T) {
 	_, err := client.SubmitLimitOrder(context.Background(), &orderv1.SubmitLimitOrderRequest{
 		UserId:   42,
 		OrderId:  1001,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     orderv1.Side_SIDE_BUY,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -235,7 +235,7 @@ func TestSubmitLimitOrderMapsProducerErrors(t *testing.T) {
 	_, err := client.SubmitLimitOrder(context.Background(), &orderv1.SubmitLimitOrderRequest{
 		UserId:   42,
 		OrderId:  1001,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     orderv1.Side_SIDE_BUY,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -256,7 +256,7 @@ func TestSubmitLimitOrderMapsRateLimit(t *testing.T) {
 	_, err := client.SubmitLimitOrder(context.Background(), &orderv1.SubmitLimitOrderRequest{
 		UserId:   42,
 		OrderId:  1001,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     orderv1.Side_SIDE_BUY,
 		Price:    "63123.45",
 		Quantity: "0.00123450",
@@ -302,9 +302,9 @@ func newTestClient(t *testing.T, submitter *order.Submitter) (orderv1.OrderServi
 
 func testSymbol() symbolrules.Symbol {
 	return symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   5,

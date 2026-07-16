@@ -13,7 +13,7 @@ import (
 
 func TestBuildMatchRuntimeRejectsMissingKafkaBrokers(t *testing.T) {
 	_, cleanup, err := buildMatchRuntime(matchRuntimeConfig{
-		Symbol:          "BTC-USDT",
+		Symbol:          "ABC-USD",
 		DBDriver:        dbconn.DriverSQLite,
 		DBDSN:           ":memory:",
 		SnowflakeNodeID: 1,
@@ -31,7 +31,7 @@ func TestBuildMatchRuntime(t *testing.T) {
 	seedSymbolDB(t, dbPath)
 
 	runtime, cleanup, err := buildMatchRuntime(matchRuntimeConfig{
-		Symbol:          "BTC-USDT",
+		Symbol:          "ABC-USD",
 		KafkaBrokers:    []string{"127.0.0.1:9092"},
 		DBDriver:        dbconn.DriverSQLite,
 		DBDSN:           dbPath,
@@ -59,9 +59,9 @@ func seedSymbolDB(t *testing.T, dbPath string) {
 		t.Fatalf("AutoMigrate() error = %v", err)
 	}
 	saved, err := model.NewSymbolFromRule(symbolrules.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   1,

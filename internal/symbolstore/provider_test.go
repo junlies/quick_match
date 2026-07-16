@@ -16,9 +16,9 @@ import (
 func TestProviderGetSymbol(t *testing.T) {
 	db := openTestDB(t)
 	if err := db.Create(&model.Symbol{
-		Code:       "BTC-USDT",
-		BaseAsset:  "BTC",
-		QuoteAsset: "USDT",
+		Code:       "ABC-USD",
+		BaseAsset:  "ABC",
+		QuoteAsset: "USD",
 		PriceScale: 2,
 		QtyScale:   8,
 		TickSize:   5,
@@ -30,24 +30,24 @@ func TestProviderGetSymbol(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	rule, err := NewProvider(db).GetSymbol(context.Background(), "BTC-USDT")
+	rule, err := NewProvider(db).GetSymbol(context.Background(), "ABC-USD")
 	if err != nil {
 		t.Fatalf("GetSymbol() error = %v", err)
 	}
-	if rule.Code != "BTC-USDT" || rule.TickSize != 5 || rule.LotSize != 10 {
+	if rule.Code != "ABC-USD" || rule.TickSize != 5 || rule.LotSize != 10 {
 		t.Fatalf("rule = %+v", rule)
 	}
 }
 
 func TestProviderGetSymbolNotFound(t *testing.T) {
-	_, err := NewProvider(openTestDB(t)).GetSymbol(context.Background(), "BTC-USDT")
+	_, err := NewProvider(openTestDB(t)).GetSymbol(context.Background(), "ABC-USD")
 	if !errors.Is(err, order.ErrSymbolUnavailable) {
 		t.Fatalf("GetSymbol() error = %v, want ErrSymbolUnavailable", err)
 	}
 }
 
 func TestProviderRejectsNilDB(t *testing.T) {
-	_, err := NewProvider(nil).GetSymbol(context.Background(), "BTC-USDT")
+	_, err := NewProvider(nil).GetSymbol(context.Background(), "ABC-USD")
 	if !errors.Is(err, model.ErrNilDB) {
 		t.Fatalf("GetSymbol() error = %v, want model.ErrNilDB", err)
 	}

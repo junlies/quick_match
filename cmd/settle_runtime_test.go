@@ -10,7 +10,7 @@ import (
 
 func TestBuildSettleRuntimeRejectsMissingKafkaBrokers(t *testing.T) {
 	_, cleanup, err := buildSettleRuntime(settleRuntimeConfig{
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		DBDriver: dbconn.DriverSQLite,
 		DBDSN:    ":memory:",
 	})
@@ -27,7 +27,7 @@ func TestBuildSettleRuntime(t *testing.T) {
 	seedSymbolDB(t, dbPath)
 
 	runtime, cleanup, err := buildSettleRuntime(settleRuntimeConfig{
-		Symbol:       "BTC-USDT",
+		Symbol:       "ABC-USD",
 		KafkaBrokers: []string{"127.0.0.1:9092"},
 		DBDriver:     dbconn.DriverSQLite,
 		DBDSN:        dbPath,

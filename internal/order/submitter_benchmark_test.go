@@ -39,11 +39,11 @@ func BenchmarkSubmitterProducerOnly(b *testing.B) {
 
 	for i := 0; i < b.N; i++ {
 		orderID := int64(i + 1)
-		if err := producer.Publish(ctx, messaging.TopicOrders, messaging.OrderMessageKey("BTC-USDT"), messaging.OrderSubmitted{
+		if err := producer.Publish(ctx, messaging.TopicOrders, messaging.OrderMessageKey("ABC-USD"), messaging.OrderSubmitted{
 			EventID:   "order:" + strconv.FormatInt(orderID, 10),
 			EventType: messaging.EventOrderSubmitted,
 			OrderID:   orderID,
-			Symbol:    "BTC-USDT",
+			Symbol:    "ABC-USD",
 			Side:      string(SideBuy),
 			Price:     6312345,
 			Quantity:  123450,

@@ -57,7 +57,7 @@ func TestRetryWorkerPublishesPendingOutbox(t *testing.T) {
 		t.Fatalf("published messages = %d, want 1", len(producer.messages))
 	}
 	message := producer.messages[0]
-	if message.topic != messaging.TopicMatchResults || message.key != messaging.MatchResultMessageKey("BTC-USDT", 9001) {
+	if message.topic != messaging.TopicMatchResults || message.key != messaging.MatchResultMessageKey("ABC-USD", 9001) {
 		t.Fatalf("published topic/key = %s/%s", message.topic, message.key)
 	}
 
@@ -99,7 +99,7 @@ func TestRetryWorkerPublishesPendingOrderEventOutbox(t *testing.T) {
 	}
 	message := producer.messages[0]
 	if message.topic != messaging.TopicOrderEvents ||
-		message.key != messaging.OrderStateEventMessageKey("BTC-USDT", 1002) {
+		message.key != messaging.OrderStateEventMessageKey("ABC-USD", 1002) {
 		t.Fatalf("published topic/key = %s/%s", message.topic, message.key)
 	}
 
@@ -155,8 +155,8 @@ func TestRetryWorkerSkipsMaxAttempts(t *testing.T) {
 	now := time.UnixMilli(5000)
 	if err := db.Create(&model.MatchResultOutbox{
 		DealID:    9001,
-		Symbol:    "BTC-USDT",
-		Payload:   `{"EventType":"MATCH_RESULT","DealID":9001,"Symbol":"BTC-USDT","TakerOrderID":1002,"MakerOrderID":1001,"Price":100,"Quantity":2}`,
+		Symbol:    "ABC-USD",
+		Payload:   `{"EventType":"MATCH_RESULT","DealID":9001,"Symbol":"ABC-USD","TakerOrderID":1002,"MakerOrderID":1001,"Price":100,"Quantity":2}`,
 		Status:    string(model.OutboxStatusFailed),
 		Attempts:  5,
 		CreatedAt: now,

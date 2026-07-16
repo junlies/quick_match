@@ -15,20 +15,20 @@ func TestRecoverOpenOrders(t *testing.T) {
 	db := openTestDB(t)
 	now := time.Unix(100, 0)
 	orders := []model.Order{
-		{ID: 1001, Symbol: "BTC-USDT", Side: "SELL", Price: 100, Quantity: 5, RemainingQty: 2, Status: string(model.OrderStatusPartialFilled), CreatedAt: now.Add(time.Second), UpdatedAt: now},
-		{ID: 1000, Symbol: "BTC-USDT", Side: "SELL", Price: 100, Quantity: 2, RemainingQty: 2, Status: string(model.OrderStatusNew), CreatedAt: now, UpdatedAt: now},
-		{ID: 1002, Symbol: "BTC-USDT", Side: "SELL", Price: 100, Quantity: 9, RemainingQty: 0, Status: string(model.OrderStatusFilled), CreatedAt: now, UpdatedAt: now},
-		{ID: 1003, Symbol: "ETH-USDT", Side: "SELL", Price: 100, Quantity: 9, RemainingQty: 9, Status: string(model.OrderStatusNew), CreatedAt: now, UpdatedAt: now},
+		{ID: 1001, Symbol: "ABC-USD", Side: "SELL", Price: 100, Quantity: 5, RemainingQty: 2, Status: string(model.OrderStatusPartialFilled), CreatedAt: now.Add(time.Second), UpdatedAt: now},
+		{ID: 1000, Symbol: "ABC-USD", Side: "SELL", Price: 100, Quantity: 2, RemainingQty: 2, Status: string(model.OrderStatusNew), CreatedAt: now, UpdatedAt: now},
+		{ID: 1002, Symbol: "ABC-USD", Side: "SELL", Price: 100, Quantity: 9, RemainingQty: 0, Status: string(model.OrderStatusFilled), CreatedAt: now, UpdatedAt: now},
+		{ID: 1003, Symbol: "XYZ-USD", Side: "SELL", Price: 100, Quantity: 9, RemainingQty: 9, Status: string(model.OrderStatusNew), CreatedAt: now, UpdatedAt: now},
 	}
 	if err := db.Create(&orders).Error; err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "BTC-USDT", TickSize: 1, LotSize: 1})
+	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "ABC-USD", TickSize: 1, LotSize: 1})
 	if err != nil {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
-	count, err := RecoverOpenOrders(context.Background(), db, engine, "BTC-USDT")
+	count, err := RecoverOpenOrders(context.Background(), db, engine, "ABC-USD")
 	if err != nil {
 		t.Fatalf("RecoverOpenOrders() error = %v", err)
 	}
@@ -38,7 +38,7 @@ func TestRecoverOpenOrders(t *testing.T) {
 
 	result, err := engine.Process(matchcore.Order{
 		ID:       2000,
-		Symbol:   "BTC-USDT",
+		Symbol:   "ABC-USD",
 		Side:     matchcore.SideBuy,
 		Price:    100,
 		Quantity: 4,
@@ -64,7 +64,7 @@ func TestRecoverOpenOrdersPreservesSelfTradePreventionInputs(t *testing.T) {
 		ID:                  1001,
 		UserID:              42,
 		AccountGroupID:      9001,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		Side:                "SELL",
 		SelfTradePrevention: string(matchcore.SelfTradePreventionCancelTaker),
 		Price:               100,
@@ -78,11 +78,11 @@ func TestRecoverOpenOrdersPreservesSelfTradePreventionInputs(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "BTC-USDT", TickSize: 1, LotSize: 1})
+	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "ABC-USD", TickSize: 1, LotSize: 1})
 	if err != nil {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
-	if _, err := RecoverOpenOrders(context.Background(), db, engine, "BTC-USDT"); err != nil {
+	if _, err := RecoverOpenOrders(context.Background(), db, engine, "ABC-USD"); err != nil {
 		t.Fatalf("RecoverOpenOrders() error = %v", err)
 	}
 
@@ -90,7 +90,7 @@ func TestRecoverOpenOrdersPreservesSelfTradePreventionInputs(t *testing.T) {
 		ID:                  2000,
 		UserID:              43,
 		AccountGroupID:      9001,
-		Symbol:              "BTC-USDT",
+		Symbol:              "ABC-USD",
 		Side:                matchcore.SideBuy,
 		SelfTradePrevention: matchcore.SelfTradePreventionCancelTaker,
 		Price:               100,
@@ -105,12 +105,12 @@ func TestRecoverOpenOrdersPreservesSelfTradePreventionInputs(t *testing.T) {
 }
 
 func TestRecoverOpenOrdersRejectsNilDB(t *testing.T) {
-	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "BTC-USDT", TickSize: 1, LotSize: 1})
+	engine, err := matchcore.NewEngine(matchcore.SymbolSpec{Symbol: "ABC-USD", TickSize: 1, LotSize: 1})
 	if err != nil {
 		t.Fatalf("NewEngine() error = %v", err)
 	}
 
-	_, err = RecoverOpenOrders(context.Background(), nil, engine, "BTC-USDT")
+	_, err = RecoverOpenOrders(context.Background(), nil, engine, "ABC-USD")
 	if err != model.ErrNilDB {
 		t.Fatalf("RecoverOpenOrders() error = %v, want model.ErrNilDB", err)
 	}
@@ -119,14 +119,14 @@ func TestRecoverOpenOrdersRejectsNilDB(t *testing.T) {
 func TestRecoverLatestSequence(t *testing.T) {
 	db := openTestDB(t)
 	now := time.Unix(100, 0)
-	if err := db.Create(&model.Deal{ID: 9001, Sequence: 10, Symbol: "BTC-USDT", TakerOrderID: 1002, MakerOrderID: 1001, Price: 100, Quantity: 2, QuoteAmount: "200", CreatedAt: now}).Error; err != nil {
+	if err := db.Create(&model.Deal{ID: 9001, Sequence: 10, Symbol: "ABC-USD", TakerOrderID: 1002, MakerOrderID: 1001, Price: 100, Quantity: 2, QuoteAmount: "200", CreatedAt: now}).Error; err != nil {
 		t.Fatalf("deal Create() error = %v", err)
 	}
-	if err := db.Create(&model.OrderStateEvent{EventID: "evt-1", EventType: "ORDER_STATE_CHANGED", Sequence: 12, Symbol: "BTC-USDT", OrderID: 1001, UserID: 42, Status: "CANCELED", Reason: "cancel_requested", Payload: "{}", CreatedAt: now}).Error; err != nil {
+	if err := db.Create(&model.OrderStateEvent{EventID: "evt-1", EventType: "ORDER_STATE_CHANGED", Sequence: 12, Symbol: "ABC-USD", OrderID: 1001, UserID: 42, Status: "CANCELED", Reason: "cancel_requested", Payload: "{}", CreatedAt: now}).Error; err != nil {
 		t.Fatalf("order state Create() error = %v", err)
 	}
 
-	sequence, err := RecoverLatestSequence(context.Background(), db, "BTC-USDT")
+	sequence, err := RecoverLatestSequence(context.Background(), db, "ABC-USD")
 	if err != nil {
 		t.Fatalf("RecoverLatestSequence() error = %v", err)
 	}

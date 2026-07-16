@@ -38,7 +38,7 @@ func (a *fakeApplier) ApplyPlan(_ context.Context, plan settle.Plan) error {
 }
 
 func TestWorkerConsumesMatchResultAndAppliesPlan(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -70,7 +70,7 @@ func TestWorkerConsumesMatchResultAndAppliesPlan(t *testing.T) {
 }
 
 func TestWorkerPropagatesConsumerError(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -84,7 +84,7 @@ func TestWorkerPropagatesConsumerError(t *testing.T) {
 }
 
 func TestWorkerPropagatesApplierError(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
@@ -102,12 +102,12 @@ func TestWorkerPropagatesApplierError(t *testing.T) {
 }
 
 func TestWorkerIgnoresOtherSymbolMatchResult(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
 	result := validMatchResult()
-	result.Symbol = "ETH-USDT"
+	result.Symbol = "XYZ-USD"
 	applier := &fakeApplier{}
 	worker := NewWorker(&fakeConsumer{message: messaging.Message{
 		Topic: messaging.TopicMatchResults,
@@ -124,7 +124,7 @@ func TestWorkerIgnoresOtherSymbolMatchResult(t *testing.T) {
 }
 
 func TestWorkerRejectsInvalidPayload(t *testing.T) {
-	processor, err := NewProcessor("BTC-USDT", testSymbol())
+	processor, err := NewProcessor("ABC-USD", testSymbol())
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
