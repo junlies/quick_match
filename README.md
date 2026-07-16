@@ -23,31 +23,7 @@
 
 ## 架构概览
 
-```text
-client
-  |
-  | gRPC
-  v
-quick_match order
-  |  validate / id / rate limit
-  |  publish quick_match.orders
-  v
-Kafka
-  |
-  v
-quick_match match --symbol BTC-USDT
-  |  in-memory order book
-  |  publish quick_match.match_results
-  |  persist outbox / snapshots / checkpoints
-  v
-Kafka
-  |
-  v
-quick_match settle --symbol BTC-USDT
-  |  idempotent balance mutation
-  v
-PostgreSQL
-```
+![quick_match 架构图](architecture.png)
 
 运行约束：
 
